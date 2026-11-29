@@ -278,7 +278,10 @@
   // Scroll spy for the desktop navigation.
   const navLinks = $$('[data-nav]');
   const sectionsForNav = navLinks
-    .map(link => ({ link, section: $(link.getAttribute('href')) }))
+    .map(link => {
+      const href = link.getAttribute('href') || '';
+      return { link, section: href.startsWith('#') && href.length > 1 ? $(href) : null };
+    })
     .filter(entry => entry.section);
   if ('IntersectionObserver' in window && sectionsForNav.length) {
     const spy = new IntersectionObserver(
@@ -538,6 +541,7 @@
     }
     activeRow = null;
     activeButton = null;
+    window.KEEMZAudio?.setDucked?.(false);
   }
 
   const playIcon = label =>
@@ -706,11 +710,13 @@
       audio.addEventListener('play', () => {
         button.innerHTML = pauseIcon('Pause');
         row.classList.add('is-playing');
+        window.KEEMZAudio?.setDucked?.(true);
       });
       audio.addEventListener('pause', () => {
         if (activeRow !== row) return;
         button.innerHTML = playIcon('Play');
         row.classList.remove('is-playing');
+        window.KEEMZAudio?.setDucked?.(false);
       });
       audio.addEventListener('ended', () => {
         stopAudio();
@@ -1098,6 +1104,7 @@
       previewButton.innerHTML = '<span aria-hidden="true">▷</span>';
     }
     previewButton = null;
+    window.KEEMZAudio?.setDucked?.(false);
   }
 
   function togglePreview(button) {
@@ -1115,6 +1122,7 @@
     previewButton = button;
     button.setAttribute('aria-pressed', 'true');
     button.innerHTML = '<span aria-hidden="true">❚❚</span>';
+    window.KEEMZAudio?.setDucked?.(true);
     audio.addEventListener('ended', stopPreview);
     audio.addEventListener('error', () => {
       stopPreview();

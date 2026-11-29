@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050506">
+  <meta name="color-scheme" content="dark">
+  <title>Signal Exhibition — KEEMZ Audio Lab</title>
+  <meta name="description" content="Interactive WebGL2 depth-mapped light-particle portrait and deep progressive house signal experience by KEEMZ Audio Lab.">
+  <link rel="canonical" href="https://keemzaudiolab.vercel.app/signal">
+  <meta property="og:title" content="Signal Exhibition — KEEMZ Audio Lab">
+  <meta property="og:description" content="100,000+ depth-mapped light particles, 3D cursor relighting and live deep progressive house audio by KEEMZ.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://keemzaudiolab.vercel.app/signal">
+  <meta property="og:image" content="https://keemzaudiolab.vercel.app/assets/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+
+  <link rel="preload" href="/assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/bodoni-moda-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/bodoni-moda-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/img/keemz-hero.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="/assets/signal.css">
+</head>
+<body class="signal-page">
+  <!-- Full-bleed WebGL2 depth-mapped portrait stage -->
+  <div class="signal-stage" aria-hidden="true">
+    <img id="portrait-photo" class="portrait-photo" src="/assets/img/keemz-hero.webp" alt="" width="1000" height="563" decoding="async">
+    <div class="wordmark">KEEMZ</div>
+    <canvas id="portrait-field" data-portrait-src="/assets/img/keemz-hero.webp" aria-label="A depth-mapped light-particle portrait built from the original KEEMZ photograph"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+
+  <a class="skip-link" href="#signal-main">Skip to experience</a>
+  <div class="scroll-rail" aria-hidden="true"><span id="signal-scroll-bar"></span></div>
+
+  <header class="topbar" id="signal-topbar">
+    <a class="brand" href="/">KEEMZ<span>®</span></a>
+    <nav class="top-nav" aria-label="Exhibition navigation">
+      <a href="/">01 / THE LAB</a>
+      <span aria-current="page">02 / SIGNAL</span>
+      <a href="/#store">03 / VAULT</a>
+      <a href="/#contact">04 / CONTACT</a>
+    </nav>
+    <button id="music-toggle" class="sound-toggle" type="button" data-audio-toggle aria-pressed="false">
+      <i aria-hidden="true"></i>
+      <span data-audio-label>SOUND OFF</span>
+    </button>
+  </header>
+
+  <main id="signal-main">
+    <!-- Chapter 01: Full-bleed interactive light-particle portrait -->
+    <section class="signal-hero" id="signal-hero" aria-labelledby="signal-hero-title">
+      <div class="hero-top">
+        <span class="mono">[ 001 — AUDIO / FORM / MOTION ]</span>
+        <span class="mono" id="signal-clock">CAIRO --:--:--</span>
+      </div>
+
+      <div class="hero-spacer" aria-hidden="true"></div>
+
+      <div class="hero-copy-row">
+        <div class="hero-copy">
+          <p class="mono kicker">DESIGN IN FREQUENCY</p>
+          <h1 id="signal-hero-title">Sound<br>has a <em>shape.</em></h1>
+          <p class="hero-sub">Move across the portrait to sculpt light and relief. Click or touch to part the signal and watch it heal.</p>
+          <div class="hero-links">
+            <a class="sig-link" href="#signal-study">Explore frequency study ↓</a>
+            <a class="sig-link sig-link--muted" href="/">Return to the lab ↗</a>
+          </div>
+        </div>
+        <div class="hero-meta mono">
+          <span data-particle-count>128,000 LIGHT PARTICLES</span>
+          <span>ORIGINAL PORTRAIT · DEPTH-MAPPED WEBGL2</span>
+          <span>CAIRO / GLOBAL</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 02: Studio principles, original analog portrait & live audio -->
+    <section class="signal-study" id="signal-study" aria-labelledby="study-title">
+      <div class="study-grid">
+        <div class="study-copy">
+          <p class="mono kicker">[ 002 — THE PRACTICE ]</p>
+          <h2 id="study-title">Ideas pick<br>the <em>frequency.</em></h2>
+          <p class="study-lede">
+            Deep progressive house built with architectural patience — sub-bass pressure, analog harmonics
+            and space that breathes before it moves.
+          </p>
+
+          <ol class="principles">
+            <li><span class="mono">01</span> <b>Rhythm before rules</b></li>
+            <li><span class="mono">02</span> <b>Texture with intention</b></li>
+            <li><span class="mono">03</span> <b>Feeling over formula</b></li>
+            <li><span class="mono">04</span> <b>Every detail in motion</b></li>
+          </ol>
+
+          <div class="study-audio-head mono">
+            <span>LIVE WEB AUDIO TRANSMISSIONS</span>
+            <span>SELECT TO CROSSFADE</span>
+          </div>
+          <div class="transmission-grid" id="signal-transmissions" aria-label="Live Web Audio progressive house modes"></div>
+        </div>
+
+        <figure class="study-portrait">
+          <img src="/assets/img/keemz-portrait.webp" alt="KEEMZ in the studio beside analog outboard gear and the custom KEEMZ NADAL audio interface" width="420" height="746" loading="lazy" decoding="async">
+          <figcaption class="mono">KEEMZ NADAL / ANALOG STUDIO CHAIN · CAIRO</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Chapter 03: Scroll-driven signal path -->
+    <section class="signal-path-stage" id="signal-path" aria-labelledby="path-title">
+      <div class="signal-path-pin">
+        <div class="path-head mono">
+          <span>[ 003 — SIGNAL PATH ]</span>
+          <span id="signal-readout">00% / INPUT</span>
+        </div>
+
+        <div class="path-copy">
+          <h2 id="path-title">From pulse<br>to <em>master.</em></h2>
+        </div>
+
+        <div class="path-visual" aria-hidden="true">
+          <svg class="path-svg" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid meet" role="presentation" focusable="false">
+            <path class="path-base" d="M 36 248 C 132 248 140 68 244 68 S 370 258 486 178 S 655 66 762 138 S 880 242 964 46" />
+            <path class="path-glow" d="M 36 248 C 132 248 140 68 244 68 S 370 258 486 178 S 655 66 762 138 S 880 242 964 46" />
+            <path class="path-live" data-signal-path d="M 36 248 C 132 248 140 68 244 68 S 370 258 486 178 S 655 66 762 138 S 880 242 964 46" />
+            <g class="path-nodes">
+              <circle cx="36" cy="248" r="6" data-signal-beat="0" />
+              <circle cx="244" cy="68" r="6" data-signal-beat="1" />
+              <circle cx="486" cy="178" r="6" data-signal-beat="2" />
+              <circle cx="762" cy="138" r="6" data-signal-beat="3" />
+              <circle cx="964" cy="46" r="6" data-signal-beat="4" />
+            </g>
+            <g class="path-labels">
+              <text x="36" y="294">01 / INPUT</text>
+              <text x="244" y="34" text-anchor="middle">02 / DESIGN</text>
+              <text x="486" y="224" text-anchor="middle">03 / BUILD</text>
+              <text x="762" y="182" text-anchor="middle">04 / MIX</text>
+              <text x="964" y="22" text-anchor="end">05 / MASTER</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="path-end">
+          <a class="sig-cta" href="/#contact">START A PROJECT <span aria-hidden="true">↗</span></a>
+          <a class="sig-link mono" href="/#store">EXPLORE SAMPLE VAULT</a>
+          <a class="sig-link sig-link--muted mono" href="/">← BACK TO THE LAB</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="signal-footer mono">
+    <span>© <span id="signal-year">2026</span> KEEMZ AUDIO LAB</span>
+    <span>INDEPENDENT SOUND / CAIRO</span>
+    <a href="#signal-hero">TOP ↑</a>
+  </footer>
+
+  <!-- Synchronized responsive floating audio dock -->
+  <aside class="audio-dock" data-audio-dock aria-label="Interactive audio controls">
+    <button class="audio-dock-toggle" type="button" data-audio-toggle aria-pressed="false" aria-label="Toggle studio audio">
+      <span class="audio-dock-dot" aria-hidden="true"></span>
+      <span class="mono" data-audio-label>SOUND OFF</span>
+    </button>
+    <div class="audio-dock-meter" data-audio-meter aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="audio-dock-info">
+      <strong class="mono" data-audio-title>01 / DEEP PULSE</strong>
+      <small class="mono" data-audio-meta>122 BPM · F MINOR</small>
+    </div>
+    <div class="audio-dock-nav">
+      <button type="button" data-audio-prev aria-label="Previous signal scene">←</button>
+      <button type="button" data-audio-next aria-label="Next signal scene">→</button>
+    </div>
+    <label class="audio-dock-vol">
+      <span class="visually-hidden">Master volume</span>
+      <input type="range" min="0" max="100" value="72" data-audio-volume aria-label="Master volume">
+    </label>
+  </aside>
+
+  <audio id="background-track" loop preload="none" playsinline hidden></audio>
+
+  <script defer src="/assets/site-config.js"></script>
+  <script defer src="/assets/audio-engine.js"></script>
+  <script defer src="/assets/scene.js"></script>
+  <script defer src="/assets/audio-ui.js"></script>
+  <script defer src="/assets/signal.js"></script>
+</body>
+</html>

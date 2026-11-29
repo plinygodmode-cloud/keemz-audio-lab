@@ -39,6 +39,10 @@ window.KAL_CONFIG = {
     youtube: ""
   },
 
+  // Optional same-site master/loop audio path for the ambient background player
+  // (e.g. "/audio/keemz-loop.mp3"). Leave empty to run the live Web Audio engine.
+  backgroundAudio: "",
+
   // --- Portfolio ----------------------------------------------------------
   /*
     Each track supports:

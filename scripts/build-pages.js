@@ -45,14 +45,15 @@ function rewriteHtml(html) {
   return html
     .replace(/href="\/#([a-z0-9-]+)"/gi, 'href="index.html#$1"')
     .replace(/href="\/"/gi, 'href="index.html"')
-    .replace(/href="\/(licensing|payment-return|404)"/gi, 'href="$1.html"')
-    .replace(/(href|src)="\/assets\//gi, '$1="assets/')
+    .replace(/href="\/(licensing|payment-return|404|signal)"/gi, 'href="$1.html"')
+    .replace(/(href|src|data-portrait-src)="\/assets\//gi, '$1="assets/')
     .replace(/href="\/robots\.txt"/gi, 'href="robots.txt"');
 }
 
 function rewriteJs(source) {
   return source
     .replace(/(['"`])\/api\//g, '$1api/')
+    .replace(/(['"`])\/assets\//g, '$1assets/')
     .replace(/\|\| '\/licensing'/g, "|| 'licensing.html'");
 }
 
@@ -60,7 +61,20 @@ rmrf(out);
 fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
 
 /* ---------------------------------------------------------------- assets -- */
-for (const file of ['style.css', 'pages.css', 'app.js', 'entry.js', 'scene.js', 'site-config.js', 'pages.js', 'return.js']) {
+for (const file of [
+  'style.css',
+  'pages.css',
+  'signal.css',
+  'app.js',
+  'audio-engine.js',
+  'audio-ui.js',
+  'entry.js',
+  'scene.js',
+  'site-config.js',
+  'pages.js',
+  'signal.js',
+  'return.js'
+]) {
   const source = fs.readFileSync(path.join(root, 'assets', file), 'utf8');
   let output = source;
   if (file.endsWith('.js')) output = rewriteJs(output);
@@ -73,7 +87,7 @@ copyTree(path.join(root, 'assets', 'vendor'), path.join(out, 'assets', 'vendor')
 copyTree(path.join(root, 'assets', 'img'), path.join(out, 'assets', 'img'));
 
 /* ----------------------------------------------------------------- pages -- */
-for (const page of ['index.html', 'licensing.html', '404.html', 'payment-return.html']) {
+for (const page of ['index.html', 'signal.html', 'licensing.html', '404.html', 'payment-return.html']) {
   const html = rewriteHtml(fs.readFileSync(path.join(root, page), 'utf8'));
   fs.writeFileSync(path.join(out, page), html);
 }

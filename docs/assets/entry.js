@@ -1,27 +1,53 @@
-/* KEEMZ Audio Lab — interactive entry sequence */
+/* ==========================================================================
+   KEEMZ AUDIO LAB — Interactive Terminal Entry Sequence
+   --------------------------------------------------------------------------
+   Preserves the Cairo clock + studio boot terminal on `/`, integrates with
+   the unified KEEMZAudio engine (iOS/Android gesture-safe), triggers the
+   WebGL2 portrait assembly upon entry, and skips automatically when deep-
+   linking directly to a page section (e.g. /#store or /#contact).
+   ========================================================================== */
 (() => {
   'use strict';
 
   const screen = document.getElementById('entry-screen');
   const enter = document.getElementById('entry-enter');
-  const sound = document.getElementById('entry-sound');
-  const footerSound = document.getElementById('experience-sound');
+  const soundBtn = document.getElementById('entry-sound');
   const clock = document.getElementById('entry-clock');
   const date = document.getElementById('entry-date');
   const progress = document.getElementById('entry-progress');
   if (!screen || !enter) return;
 
   const root = document.documentElement;
+  const reducedMotion = Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  // If visitor navigated directly to an anchor (#work, #store, #contact, etc.),
+  // bypass the entry gate so in-page navigation from /signal or /licensing lands cleanly.
+  const deepHash = window.location.hash && window.location.hash.length > 1 && window.location.hash !== '#top';
+  if (deepHash) {
+    screen.hidden = true;
+    screen.setAttribute('aria-hidden', 'true');
+    root.classList.remove('entry-active');
+    window.KEEMZScene?.triggerAssembly?.();
+    return;
+  }
+
   root.classList.add('entry-active');
 
   const cairoTime = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Cairo',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
     hourCycle: 'h23'
   });
   const cairoDate = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Cairo',
-    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
   });
 
   function updateClock() {
@@ -30,128 +56,64 @@
     if (date) date.textContent = cairoDate.format(now).toUpperCase();
   }
   updateClock();
-  window.setInterval(updateClock, 1000);
+  const clockTimer = window.setInterval(updateClock, 1000);
 
-  let audioContext = null;
-  let master = null;
-  let soundEnabled = true;
+  let soundPreference = true;
   let entered = false;
 
-  function startAudio() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) {
-      soundEnabled = false;
-      updateSoundLabel();
-      return;
-    }
-    if (!audioContext) {
-      audioContext = new AudioContextClass();
-      master = audioContext.createGain();
-      master.gain.value = 0;
-      master.connect(audioContext.destination);
-
-      const filter = audioContext.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 420;
-      filter.Q.value = 0.45;
-      filter.connect(master);
-
-      [55, 82.41, 110, 164.81].forEach((frequency, index) => {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        const lfo = audioContext.createOscillator();
-        const lfoGain = audioContext.createGain();
-        oscillator.type = index === 3 ? 'sine' : 'triangle';
-        oscillator.frequency.value = frequency;
-        oscillator.detune.value = index % 2 ? -4 : 3;
-        gain.gain.value = [0.12, 0.07, 0.035, 0.012][index];
-        lfo.frequency.value = 0.035 + index * 0.012;
-        lfoGain.gain.value = 2.5 + index;
-        lfo.connect(lfoGain);
-        lfoGain.connect(oscillator.detune);
-        oscillator.connect(gain);
-        gain.connect(filter);
-        oscillator.start();
-        lfo.start();
-      });
-    }
-    if (audioContext.state === 'suspended') audioContext.resume();
-    master.gain.cancelScheduledValues(audioContext.currentTime);
-    master.gain.setTargetAtTime(soundEnabled ? 0.34 : 0, audioContext.currentTime, 0.9);
+  function renderSoundPref() {
+    if (!soundBtn) return;
+    soundBtn.textContent = soundPreference ? 'AUDIO: ON' : 'AUDIO: OFF';
+    soundBtn.setAttribute('aria-pressed', String(soundPreference));
   }
 
-  function playTone(frequency, duration, volume, type) {
-    if (!audioContext || !master || !soundEnabled) return;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-    oscillator.type = type || 'sine';
-    oscillator.frequency.setValueAtTime(frequency, now);
-    oscillator.frequency.exponentialRampToValueAtTime(Math.max(40, frequency * 0.62), now + duration);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    oscillator.connect(gain);
-    gain.connect(master);
-    oscillator.start(now);
-    oscillator.stop(now + duration + 0.03);
-  }
-
-  function updateSoundLabel() {
-    if (!sound) return;
-    if (sound) {
-      sound.textContent = soundEnabled ? 'SOUND ON' : 'SOUND OFF';
-      sound.setAttribute('aria-pressed', String(soundEnabled));
-    }
-    if (footerSound) {
-      footerSound.innerHTML = (soundEnabled ? 'sound on' : 'sound off') + ' <span aria-hidden="true">◖</span>';
-      footerSound.setAttribute('aria-pressed', String(soundEnabled));
-    }
-  }
-
-  function toggleSound() {
-    soundEnabled = !soundEnabled;
-    if (soundEnabled) startAudio();
-    else if (audioContext && master) {
-      master.gain.setTargetAtTime(0, audioContext.currentTime, 0.18);
-    }
-    updateSoundLabel();
-  }
-  sound?.addEventListener('click', toggleSound);
-  footerSound?.addEventListener('click', toggleSound);
+  soundBtn?.addEventListener('click', () => {
+    soundPreference = !soundPreference;
+    renderSoundPref();
+  });
 
   function enterExperience() {
     if (entered) return;
     entered = true;
-    if (soundEnabled) {
-      startAudio();
-      playTone(180, 0.72, 0.055, 'sine');
-      window.setTimeout(() => playTone(520, 0.16, 0.018, 'triangle'), 110);
+    window.clearInterval(clockTimer);
+
+    if (soundPreference && window.KEEMZAudio) {
+      window.KEEMZAudio.start().then(started => {
+        if (started) window.KEEMZAudio.playTransitionTone();
+      });
     }
+
     screen.classList.add('is-leaving');
     root.classList.remove('entry-active');
+
+    // Trigger dynamic light-particle portrait assembly as the veil lifts
+    window.setTimeout(() => {
+      window.KEEMZScene?.triggerAssembly?.();
+    }, reducedMotion ? 0 : 120);
+
     window.setTimeout(() => {
       screen.hidden = true;
       screen.setAttribute('aria-hidden', 'true');
-    }, 1050);
+    }, reducedMotion ? 20 : 950);
   }
 
   enter.addEventListener('click', enterExperience);
+
   window.addEventListener('keydown', event => {
     if (!entered && (event.key === 'Enter' || event.key === ' ')) {
-      if (event.target === sound) return;
+      if (event.target === soundBtn) return;
       event.preventDefault();
       if (!enter.disabled) enterExperience();
     }
   });
 
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Boot progress: snappy & responsive (1.45s desktop, 80ms reduced-motion)
   screen.classList.add('is-booting');
   window.setTimeout(() => {
     screen.classList.add('is-ready');
     enter.disabled = false;
     if (progress) progress.setAttribute('aria-valuenow', '100');
-  }, reducedMotion ? 120 : 2350);
+  }, reducedMotion ? 80 : 1450);
 
-  updateSoundLabel();
+  renderSoundPref();
 })();

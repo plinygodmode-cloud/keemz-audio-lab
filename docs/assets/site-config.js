@@ -39,6 +39,10 @@ window.KAL_CONFIG = {
     youtube: ""
   },
 
+  // Optional same-site master/loop audio path for the ambient background player
+  // (e.g. "/audio/keemz-loop.mp3"). Leave empty to run the live Web Audio engine.
+  backgroundAudio: "",
+
   // --- Portfolio ----------------------------------------------------------
   /*
     Each track supports:
@@ -50,7 +54,7 @@ window.KAL_CONFIG = {
       bpm         number  (optional)
       genre       string  (optional)
       key         string  (optional)
-      artwork     same-site image path (optional, e.g. "/assets/img/track.jpg")
+      artwork     same-site image path (optional, e.g. "assets/img/track.jpg")
       featured    boolean (optional, shown first)
       description string  (optional, one sentence)
 
@@ -64,7 +68,7 @@ window.KAL_CONFIG = {
       bpm: 142,
       genre: "Drill",
       key: "Cm",
-      artwork: "/assets/img/night-shift.jpg",
+      artwork: "assets/img/night-shift.jpg",
       featured: true,
       description: "Built from a single Rhodes loop and a resampled drum bus."
     }

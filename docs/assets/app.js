@@ -226,21 +226,62 @@
   $$('#mobile-menu a').forEach(link => link.addEventListener('click', () => setMenu(false)));
 
   let ticking = false;
+  const progressRail = $('#scroll-progress');
+  const signalSection = $('#signal-path');
+  const signalPath = signalSection?.querySelector('[data-signal-path]');
+  const signalBeats = signalSection ? $$('[data-signal-beat]', signalSection) : [];
+  const signalReadout = $('#signal-readout');
+  const signalLabels = ['INPUT', 'DESIGN', 'BUILD', 'MIX', 'MASTER'];
+  const signalLength = signalPath && typeof signalPath.getTotalLength === 'function'
+    ? signalPath.getTotalLength()
+    : 0;
+  if (signalPath && signalLength) {
+    signalPath.style.strokeDasharray = String(signalLength);
+    signalPath.style.strokeDashoffset = String(signalLength);
+  }
+
+  const paintScrollState = () => {
+    header?.classList.toggle('scrolled', window.scrollY > 18);
+
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (progressRail) {
+      progressRail.style.width = `${maxScroll > 0 ? Math.min(100, (window.scrollY / maxScroll) * 100).toFixed(2) : 0}%`;
+    }
+
+    if (signalSection && signalPath && signalLength) {
+      const travel = signalSection.offsetHeight - window.innerHeight;
+      const progress = reduceMotion()
+        ? 1
+        : Math.max(0, Math.min(1, travel > 0 ? -signalSection.getBoundingClientRect().top / travel : 1));
+      signalPath.style.strokeDashoffset = String(signalLength * (1 - progress));
+      const activeBeat = Math.min(signalBeats.length - 1, Math.floor(progress * signalBeats.length));
+      signalBeats.forEach((beat, index) => beat.classList.toggle('is-active', index <= activeBeat));
+      if (signalReadout) {
+        const percent = Math.round(progress * 100).toString().padStart(2, '0');
+        signalReadout.textContent = `${percent}% / ${signalLabels[activeBeat] || 'MASTER'}`;
+      }
+    }
+  };
+
   const onScroll = () => {
     if (ticking) return;
     ticking = true;
     window.requestAnimationFrame(() => {
-      header?.classList.toggle('scrolled', window.scrollY > 18);
+      paintScrollState();
       ticking = false;
     });
   };
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
   // Scroll spy for the desktop navigation.
   const navLinks = $$('[data-nav]');
   const sectionsForNav = navLinks
-    .map(link => ({ link, section: $(link.getAttribute('href')) }))
+    .map(link => {
+      const href = link.getAttribute('href') || '';
+      return { link, section: href.startsWith('#') && href.length > 1 ? $(href) : null };
+    })
     .filter(entry => entry.section);
   if ('IntersectionObserver' in window && sectionsForNav.length) {
     const spy = new IntersectionObserver(
@@ -500,6 +541,7 @@
     }
     activeRow = null;
     activeButton = null;
+    window.KEEMZAudio?.setDucked?.(false);
   }
 
   const playIcon = label =>
@@ -668,11 +710,13 @@
       audio.addEventListener('play', () => {
         button.innerHTML = pauseIcon('Pause');
         row.classList.add('is-playing');
+        window.KEEMZAudio?.setDucked?.(true);
       });
       audio.addEventListener('pause', () => {
         if (activeRow !== row) return;
         button.innerHTML = playIcon('Play');
         row.classList.remove('is-playing');
+        window.KEEMZAudio?.setDucked?.(false);
       });
       audio.addEventListener('ended', () => {
         stopAudio();
@@ -1060,6 +1104,7 @@
       previewButton.innerHTML = '<span aria-hidden="true">▷</span>';
     }
     previewButton = null;
+    window.KEEMZAudio?.setDucked?.(false);
   }
 
   function togglePreview(button) {
@@ -1077,6 +1122,7 @@
     previewButton = button;
     button.setAttribute('aria-pressed', 'true');
     button.innerHTML = '<span aria-hidden="true">❚❚</span>';
+    window.KEEMZAudio?.setDucked?.(true);
     audio.addEventListener('ended', stopPreview);
     audio.addEventListener('error', () => {
       stopPreview();
@@ -1442,23 +1488,6 @@
     if (ticker && !ticker.dataset.ready) {
       ticker.dataset.ready = '1';
       ticker.innerHTML += ticker.innerHTML;
-    }
-
-    // Scroll progress rail.
-    const rail = $('#scroll-progress');
-    if (rail) {
-      let queued = 0;
-      const paint = () => {
-        queued = 0;
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        rail.style.width = `${max > 0 ? Math.min(100, (window.scrollY / max) * 100).toFixed(2) : 0}%`;
-      };
-      const schedule = () => {
-        if (!queued) queued = window.requestAnimationFrame(paint);
-      };
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule, { passive: true });
-      paint();
     }
 
     // Location, only when the studio configured one.
