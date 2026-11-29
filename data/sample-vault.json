@@ -4,11 +4,13 @@
   "sourceHost": "local-mac-archive",
   "syncStatus": {
     "macAccessibleInCloudSandbox": false,
+    "syncedFromStudioMac": false,
+    "lastSyncedAt": null,
     "retrievedFiles": 0,
     "originalCatalogedWavCount": 523,
     "originalCatalogedPreviewCount": 5,
     "restrictedCatalogedWavCount": 109,
-    "note": "Original Mac sample folders are not accessible from the Linux cloud sandbox. Run `node scripts/ingest-mac-samples.js` on the studio Mac to verify SHA-256 checksums, extract WAV waveform peaks, and sync authorized previews to private storage."
+    "note": "Original Mac sample folders are not accessible from the Linux cloud sandbox. Run `node scripts/ingest-mac-samples.js --dry-run` on the studio Mac first, then `--write --preview-base <https-or-path>` to publish previews while full packs stay in private R2 behind verified Paymob checkout (`/api/download`)."
   },
   "categories": [
     "All",
@@ -21,6 +23,7 @@
   "packs": [
     {
       "id": "keemz-22-progressive-house-vol-1",
+      "storeProductId": "keemz-22-progressive-house-vol-1",
       "code": "KAL / PACK 01",
       "name": "KEEMZ-22 Progressive House Vol.1",
       "artist": "KEEMZ",
@@ -37,7 +40,7 @@
         "breakdown": [
           "157 original WAV files (368 MB)",
           "4 MP3 pack previews",
-          "Original studio folder structure preserved on ingest"
+          "Full pack delivered via Paymob checkout + expiring signed R2 link"
         ]
       },
       "bpmRange": null,
@@ -46,12 +49,14 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
       "assetStatus": "pending_sync",
       "checksumManifest": null,
       "sourceFolderName": "KEEMZ-22 Progressive House Vol.1"
     },
     {
       "id": "keemz22-deep-progressive-revival",
+      "storeProductId": "keemz22-deep-progressive-revival",
       "code": "KAL / PACK 02",
       "name": "KEEMZ22 – Deep Progressive Revival",
       "artist": "KEEMZ",
@@ -67,8 +72,8 @@
         "syncedFiles": 0,
         "breakdown": [
           "216 original WAV files (~500 MB)",
-          "Original pack cover artwork",
-          "Teaser mix audio preview"
+          "Original pack cover artwork & teaser mix preview",
+          "Full pack delivered via Paymob checkout + expiring signed R2 link"
         ]
       },
       "bpmRange": null,
@@ -77,12 +82,14 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
       "assetStatus": "pending_sync",
       "checksumManifest": null,
       "sourceFolderName": "KEEMZ22 – Deep Progressive Revival"
     },
     {
       "id": "keemz-web-sample-library",
+      "storeProductId": "keemz-web-sample-library",
       "code": "KAL / PACK 03",
       "name": "KEEMZ Audio Lab — Studio Sample Library",
       "artist": "KEEMZ",
@@ -115,12 +122,14 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
       "assetStatus": "pending_sync",
       "checksumManifest": null,
       "sourceFolderName": "keemzaudio-source/public/samples"
     },
     {
       "id": "luna-deep-progressive-starter-pack",
+      "storeProductId": null,
       "code": "KAL / REVIEW",
       "name": "Luna — Deep Progressive Starter Pack",
       "artist": "Third-Party / Review Required",
@@ -146,6 +155,7 @@
       "commercialRightsConfirmed": false,
       "previewAllowed": false,
       "downloadAllowed": false,
+      "downloadDelivery": "blocked_license_review",
       "assetStatus": "restricted",
       "restrictionReason": "Third-party pack licensing terms have not been cleared for public preview hosting or commercial redistribution.",
       "checksumManifest": null,

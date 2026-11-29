@@ -44,6 +44,8 @@
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
   }
 
+  const SAFE_SIGNED_DOWNLOAD_ROUTE = /^\/api\/download\?token=[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}$/;
+
   function canDownloadSample(sample) {
     if (!sample) return false;
     return (
@@ -51,10 +53,14 @@
       sample.assetStatus === 'ready' &&
       sample.licenseStatus === 'cleared_for_download' &&
       typeof sample.downloadUrl === 'string' &&
-      sample.downloadUrl.startsWith('/') &&
-      !sample.downloadUrl.startsWith('//') &&
-      !sample.downloadUrl.includes('..')
+      SAFE_SIGNED_DOWNLOAD_ROUTE.test(sample.downloadUrl)
     );
+  }
+
+  function formatMoney(cents, currency) {
+    if (!Number.isFinite(Number(cents)) || Number(cents) <= 0) return '';
+    const amount = (Number(cents) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    return `${amount} ${currency || 'EGP'}`;
   }
 
   function filteredData() {
@@ -352,9 +358,9 @@
           ${
             isRestricted
               ? `<span class="vault-btn-locked mono" aria-label="Downloads blocked pending license review">${icoLock}<span>LICENSE REVIEW</span></span>`
-              : pack.downloadAllowed && isSynced
-                ? `<a class="vault-btn-dl mono" href="#store-grid">${icoDownload}<span>AUTHORIZED PACK</span></a>`
-                : `<button class="vault-btn-locked mono" type="button" disabled aria-disabled="true">${icoLock}<span>SYNC PENDING</span></button>`
+              : pack.storeAvailable && pack.storeProductId
+                ? `<button class="vault-btn-dl mono" type="button" data-vault-buy="${esc(pack.storeProductId)}">${icoDownload}<span>${pack.storePriceMinor ? `BUY · ${esc(formatMoney(pack.storePriceMinor, pack.storeCurrency))}` : 'BUY LICENSED PACK'}</span></button>`
+                : `<button class="vault-btn-locked mono" type="button" disabled aria-disabled="true" title="Full downloads unlock exclusively through verified Paymob checkout and expiring signed Cloudflare R2 links (/api/download).">${icoLock}<span>SIGNED R2 · CHECKOUT PENDING</span></button>`
           }
         </div>
       </article>
@@ -372,9 +378,14 @@
       sample.sampleRate ? `<span class="vault-badge mono">${Math.round(sample.sampleRate / 1000)}kHz</span>` : ''
     ].filter(Boolean).join('');
 
+    const pack = (state.vault?.packs || []).find(p => p.id === sample.packId);
     const dlControl = downloadable
-      ? `<a class="vault-sample-dl mono" href="${esc(sample.downloadUrl)}" download="${esc(sample.filename || `${sample.id}.wav`)}" aria-label="Download ${esc(sample.title)}">${icoDownload}<span>WAV</span></a>`
-      : `<button class="vault-sample-dl is-locked mono" type="button" disabled aria-disabled="true" title="${esc(sample.downloadBlockReason || 'Download not authorized')}">${icoLock}<span>${sample.licenseStatus === 'license_review_required' ? 'BLOCKED' : 'PREVIEW'}</span></button>`;
+      ? `<a class="vault-sample-dl mono" href="${esc(sample.downloadUrl)}" rel="noopener noreferrer" aria-label="Download ${esc(sample.title)} via signed R2">${icoDownload}<span>SIGNED R2</span></a>`
+      : sample.licenseStatus === 'license_review_required'
+        ? `<button class="vault-sample-dl is-locked mono" type="button" disabled aria-disabled="true" title="${esc(sample.downloadBlockReason || 'Download blocked pending license review')}">${icoLock}<span>BLOCKED</span></button>`
+        : pack?.storeAvailable && pack?.storeProductId
+          ? `<button class="vault-sample-dl mono" type="button" data-vault-buy="${esc(pack.storeProductId)}" title="Purchase pack via Paymob to receive an expiring signed R2 download link">${icoDownload}<span>UNLOCK PACK</span></button>`
+          : `<button class="vault-sample-dl is-locked mono" type="button" disabled aria-disabled="true" title="${esc(sample.downloadBlockReason || 'Full WAV downloads require verified Paymob payment and signed R2 delivery via /api/download')}">${icoLock}<span>PREVIEW</span></button>`;
 
     return `
       <article class="vault-sample-row${isPlaying ? ' is-playing' : ''}${isMissing ? ' is-missing' : ''}" data-sample-row="${esc(sample.id)}">
@@ -435,9 +446,10 @@
           </div>
           <h4>Original Mac WAV files are not accessible from this cloud environment.</h4>
           <p>
-            Zero audio files were fabricated. Once the studio Mac archive is scanned with the read-only verifier
-            (<code>node scripts/ingest-mac-samples.js</code>) and authorized previews are uploaded, individual WAV
-            play/pause rows, waveform peaks, BPM/key badges, and gated download controls populate automatically here.
+            Zero audio files were fabricated. Once the studio Mac archive is verified with the read-only CLI
+            (<code>node scripts/ingest-mac-samples.js --dry-run</code> then <code>--write --preview-base &lt;url&gt;</code>)
+            and previews are uploaded, individual WAV waveforms and play controls populate here. Full pack downloads
+            always stay behind verified Paymob checkout and expiring signed Cloudflare R2 links (<code>/api/download</code>).
           </p>
           <div class="vault-sync-stats mono">
             <span>50 DRUM LOOPS</span>
@@ -564,6 +576,16 @@
 
     if (target.closest('[data-vault-retry]')) {
       loadVaultFromApi();
+      return;
+    }
+
+    const buyBtn = target.closest('[data-vault-buy]');
+    if (buyBtn) {
+      const productId = buyBtn.getAttribute('data-vault-buy') || '';
+      if (productId && window.KEEMZStore?.addToBag?.(productId)) {
+        return;
+      }
+      document.getElementById('store-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
 

@@ -3,11 +3,13 @@
   "updatedAt": "2026-11-29T00:00:00.000Z",
   "syncStatus": {
     "macAccessibleInCloudSandbox": false,
+    "syncedFromStudioMac": false,
+    "lastSyncedAt": null,
     "retrievedFiles": 0,
     "originalCatalogedWavCount": 523,
     "restrictedCatalogedWavCount": 109,
     "syncedSampleCount": 0,
-    "note": "Original Mac sample folders are not accessible from the Linux cloud sandbox. Run `node scripts/ingest-mac-samples.js` on the studio Mac to verify SHA-256 checksums, extract WAV waveform peaks, and sync authorized previews to private storage."
+    "note": "Original Mac sample folders are not accessible from the Linux cloud sandbox. Run `node scripts/ingest-mac-samples.js --dry-run` on the studio Mac first, then `--write --preview-base <https-or-path>` to publish previews while full packs stay in private R2 behind verified Paymob checkout (`/api/download`)."
   },
   "categories": [
     "All",
@@ -42,7 +44,7 @@
         "breakdown": [
           "157 original WAV files (368 MB)",
           "4 MP3 pack previews",
-          "Original studio folder structure preserved on ingest"
+          "Full pack delivered via Paymob checkout + expiring signed R2 link"
         ],
         "categoryCounts": null
       },
@@ -52,6 +54,11 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
+      "storeProductId": "keemz-22-progressive-house-vol-1",
+      "storeAvailable": false,
+      "storePriceMinor": null,
+      "storeCurrency": null,
       "assetStatus": "pending_sync",
       "restrictionReason": null
     },
@@ -78,8 +85,8 @@
         "syncedFiles": 0,
         "breakdown": [
           "216 original WAV files (~500 MB)",
-          "Original pack cover artwork",
-          "Teaser mix audio preview"
+          "Original pack cover artwork & teaser mix preview",
+          "Full pack delivered via Paymob checkout + expiring signed R2 link"
         ],
         "categoryCounts": null
       },
@@ -89,6 +96,11 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
+      "storeProductId": "keemz22-deep-progressive-revival",
+      "storeAvailable": false,
+      "storePriceMinor": null,
+      "storeCurrency": null,
       "assetStatus": "pending_sync",
       "restrictionReason": null
     },
@@ -131,6 +143,11 @@
       "commercialRightsConfirmed": true,
       "previewAllowed": true,
       "downloadAllowed": false,
+      "downloadDelivery": "signed_r2_after_payment",
+      "storeProductId": "keemz-web-sample-library",
+      "storeAvailable": false,
+      "storePriceMinor": null,
+      "storeCurrency": null,
       "assetStatus": "pending_sync",
       "restrictionReason": null
     },
@@ -164,6 +181,11 @@
       "commercialRightsConfirmed": false,
       "previewAllowed": false,
       "downloadAllowed": false,
+      "downloadDelivery": "blocked_license_review",
+      "storeProductId": null,
+      "storeAvailable": false,
+      "storePriceMinor": null,
+      "storeCurrency": null,
       "assetStatus": "restricted",
       "restrictionReason": "Third-party pack licensing terms have not been cleared for public preview hosting or commercial redistribution."
     }

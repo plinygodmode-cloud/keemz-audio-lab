@@ -1168,6 +1168,16 @@
     if (retry) loadCatalog();
   });
 
+  window.KEEMZStore = {
+    addToBag(productId) {
+      if (!productById(productId)) return false;
+      addToCart(productId);
+      return true;
+    },
+    openBag: () => openCart(),
+    hasProduct: productId => Boolean(productById(productId))
+  };
+
   cartLines?.addEventListener('click', event => {
     const inc = event.target.closest('[data-inc]');
     if (inc) return changeQuantity(inc.dataset.inc, 1);

@@ -16,7 +16,7 @@
     "build:pages": "node scripts/build-pages.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.800.0",

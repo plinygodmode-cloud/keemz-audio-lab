@@ -1,14 +1,17 @@
 'use strict';
 
 const { json, fail, methodNotAllowed, setCommonHeaders } = require('../lib/http');
-const { loadVault, filterVault } = require('../lib/vault');
+const { loadCatalog } = require('../lib/catalog');
+const { loadVault, attachStoreAvailability, filterVault } = require('../lib/vault');
 
 /*
   GET /api/vault
   Public Sample Vault catalogue and preview index.
   Supports optional query filters: ?category=Drum+Loops&q=122&pack=<pack-id>.
-  Never exposes local Mac paths, private R2 object keys, or unauthorized
-  download URLs for packs pending license clearance.
+  Cross-references live paid Paymob store availability from `lib/catalog.js`
+  so cleared packs route exclusively through Paymob checkout -> `/api/download`
+  (short-lived signed Cloudflare R2). Never exposes local Mac paths, private
+  R2 object keys, or direct file download URLs.
 */
 module.exports = async function handler(req, res) {
   setCommonHeaders(res);
@@ -25,7 +28,8 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    const vault = loadVault();
+    const catalog = loadCatalog();
+    const vault = attachStoreAvailability(loadVault(), catalog);
     const filtered = filterVault(vault, {
       category: query.category || 'All',
       query: query.q || '',

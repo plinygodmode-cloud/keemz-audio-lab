@@ -120,3 +120,14 @@ test('does not answer non-GET methods', async () => {
   const res = await call(handler, { method: 'POST' });
   assert.equal(res.statusCode, 405);
 });
+
+test('refuses to sign an R2 download for a quarantined pack pending license review (e.g. Luna)', async () => {
+  const lunaId = 'luna-deep-progressive-starter-pack';
+  await seedPaidOrder({
+    items: [{ id: lunaId, name: 'Luna Pack', amount: 25000, quantity: 1 }]
+  });
+  const res = await get(tokenFor({ productId: lunaId }));
+  assert.equal(res.statusCode, 403);
+  assert.match(String(res.payload), /restricted|license/i);
+  assert.equal(res.headers.location, undefined);
+});

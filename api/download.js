@@ -10,6 +10,7 @@ const { readDownloadToken } = require('../lib/security');
 const { getOrder, storeInfo } = require('../lib/store');
 const { loadCatalog } = require('../lib/catalog');
 const { STATUS } = require('../lib/orders');
+const { isPackRestricted } = require('../lib/vault');
 
 /*
   GET /api/download?token=<signed token>
@@ -98,6 +99,10 @@ module.exports = async function handler(req, res) {
   }
   if (order.paymob?.transactionId && payload.txn && String(order.paymob.transactionId) !== String(payload.txn)) {
     return page(res, 403, 'This link is no longer valid', 'A newer payment record replaced this link. Use the most recent delivery email.');
+  }
+  if (isPackRestricted(payload.pid)) {
+    console.error('[keemz] download blocked — pack is quarantined pending license review:', payload.pid);
+    return page(res, 403, 'Downloads are restricted', 'This pack is currently quarantined pending third-party licensing review and cannot be downloaded.');
   }
 
   const catalogue = loadCatalog();

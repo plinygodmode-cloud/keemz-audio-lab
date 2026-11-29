@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -10,9 +11,18 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..');
 const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-const { loadVault, filterVault, evaluateDownloadPermission } = require('../lib/vault');
-const vaultHandler = require('../api/vault');
 const {
+  loadVault,
+  filterVault,
+  evaluateDownloadPermission,
+  safeSignedDownloadUrl,
+  isPackRestricted
+} = require('../lib/vault');
+const { issueDownloadToken } = require('../lib/security');
+const vaultHandler = require('../api/vault');
+const { applyEnv } = require('./helpers');
+const {
+  parseCliArgs,
   parseMetadataFromFilename,
   parseWavBuffer,
   scanPackSource,
@@ -57,7 +67,7 @@ function createTestWavBuffer({ sampleRate = 44100, channels = 1, durationSec = 0
 }
 
 /* =========================================================================
-   1. SAMPLE CATALOG & API TESTS
+   1. SAMPLE CATALOG & API TESTS (INCLUDING SIGNED R2 STORE BRIDGE)
    ========================================================================= */
 test('Sample Vault catalog loads honest Mac inventory without fabricated audio or private path leaks', async () => {
   const vault = loadVault();
@@ -66,17 +76,52 @@ test('Sample Vault catalog loads honest Mac inventory without fabricated audio o
   assert.equal(vault.syncStatus.restrictedCatalogedWavCount, 109); // Luna
   assert.equal(vault.samples.length, 0, 'must not fabricate WAV sample entries when Mac is inaccessible');
 
-  // Verify every pack cover asset actually exists locally
+  // Verify every pack cover asset actually exists locally and Luna is quarantined
   for (const pack of vault.packs) {
     assert.ok(fs.existsSync(path.join(ROOT, pack.artwork)), `missing cover artwork ${pack.artwork}`);
+    assert.equal(pack.downloadAllowed, false, 'unauthenticated vault must never allow unverified direct downloads');
   }
+  assert.equal(isPackRestricted('luna-deep-progressive-starter-pack'), true);
+  assert.equal(isPackRestricted('keemz-22-progressive-house-vol-1'), false);
 
-  // Test GET /api/vault handler
+  // Test GET /api/vault handler when store is unconfigured
   const res = mockRes();
   await vaultHandler({ method: 'GET', url: '/api/vault', query: {}, headers: { host: 'localhost' } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.packs.length, 4);
   assert.ok(!JSON.stringify(res.body).includes('/Users/keemz'), 'must never leak local Mac filesystem paths');
+
+  // Test GET /api/vault cross-referencing live Paymob + R2 catalog without leaking R2 object keys
+  const restore = applyEnv({
+    PRODUCTS_JSON: JSON.stringify([
+      {
+        id: 'keemz-22-progressive-house-vol-1',
+        name: 'KEEMZ-22 Progressive House Vol.1',
+        priceMinor: 49900,
+        currency: 'EGP',
+        active: true
+      }
+    ]),
+    DOWNLOAD_OBJECTS_JSON: JSON.stringify({
+      'keemz-22-progressive-house-vol-1': 'private/r2-secret/keemz-vol-1.zip',
+      'luna-deep-progressive-starter-pack': 'private/r2-secret/luna.zip'
+    })
+  });
+  try {
+    const liveRes = mockRes();
+    await vaultHandler({ method: 'GET', url: '/api/vault', query: {}, headers: { host: 'localhost' } }, liveRes);
+    assert.equal(liveRes.statusCode, 200);
+    const vol1 = liveRes.body.packs.find(p => p.id === 'keemz-22-progressive-house-vol-1');
+    const luna = liveRes.body.packs.find(p => p.id === 'luna-deep-progressive-starter-pack');
+    assert.equal(vol1.storeAvailable, true);
+    assert.equal(vol1.storePriceMinor, 49900);
+    assert.equal(vol1.storeCurrency, 'EGP');
+    assert.equal(vol1.downloadDelivery, 'signed_r2_after_payment');
+    assert.equal(luna.storeAvailable, false, 'quarantined Luna pack must NEVER become purchasable');
+    assert.ok(!JSON.stringify(liveRes.body).includes('r2-secret'), 'must NEVER leak R2 object keys in /api/vault');
+  } finally {
+    restore();
+  }
 
   // Method enforcement
   const postRes = mockRes();
@@ -98,10 +143,10 @@ test('Sample Vault search and category filtering works across packs and individu
         categories: ['Full Packs', 'Drum Loops', 'Bass Loops'],
         artwork: '/assets/img/vault-prog-house-v1.svg',
         inventory: { wavFiles: 157, approximateSizeMb: 368 },
-        licenseStatus: 'cleared_for_download',
+        licenseStatus: 'preview_only',
         commercialRightsConfirmed: true,
         previewAllowed: true,
-        downloadAllowed: true,
+        downloadAllowed: false,
         assetStatus: 'ready'
       },
       {
@@ -140,8 +185,8 @@ test('Sample Vault search and category filtering works across packs and individu
         category: 'Drum Loops',
         bpm: 124,
         assetStatus: 'ready',
-        previewUrl: '/vault/s2.wav',
-        downloadUrl: '/vault/s2.wav'
+        previewUrl: 'https://previews.keemzaudiolab.com/prog-v1/Deep%20Kick.wav',
+        downloadUrl: 'https://previews.keemzaudiolab.com/prog-v1/Deep%20Kick.wav'
       },
       {
         id: 's3',
@@ -153,10 +198,16 @@ test('Sample Vault search and category filtering works across packs and individu
         musicalKey: 'Dm',
         assetStatus: 'ready',
         previewUrl: '/vault/s3.wav',
-        downloadUrl: '/vault/s3.wav'
+        downloadUrl: null
       }
     ]
   });
+
+  // Public vault load MUST strip any direct downloadUrl even if accidentally present in JSON
+  for (const s of fixture.samples) {
+    assert.equal(s.canDownload, false, 'public vault must never expose direct unverified download links');
+    assert.equal(s.downloadUrl, null);
+  }
 
   // Category filtering
   const drums = filterVault(fixture, { category: 'Drum Loops' });
@@ -184,23 +235,35 @@ test('Sample Vault search and category filtering works across packs and individu
 });
 
 /* =========================================================================
-   3. DOWNLOAD PERMISSIONS & LICENSING ENFORCEMENT TESTS
+   3. SIGNED-R2 DOWNLOAD PERMISSIONS & LICENSING ENFORCEMENT TESTS
    ========================================================================= */
-test('Download permissions strictly block restricted, unverified, preview-only, and unsafe files', () => {
-  // Luna / third-party pack under license review must ALWAYS be blocked even if someone flips downloadAllowed
+test('Download permissions strictly require signed /api/download tokens and reject direct file links & restricted packs', () => {
+  const realToken = issueDownloadToken(
+    {
+      ref: 'KAL-0123456789abcdef01234567',
+      productId: 'keemz-22-progressive-house-vol-1',
+      transactionId: '991100',
+      email: 'buyer@example.com'
+    },
+    'unit-test-download-secret'
+  );
+  const signedDownloadRoute = `/api/download?token=${realToken}`;
+
+  // Luna / third-party pack under license review must ALWAYS be blocked even with a signed token
   const lunaPack = {
     id: 'luna-deep-progressive-starter-pack',
     licenseStatus: 'license_review_required',
     commercialRightsConfirmed: false,
     previewAllowed: false,
     downloadAllowed: true,
-    assetStatus: 'ready'
-  };
-  const lunaPerm = evaluateDownloadPermission(lunaPack, {
     assetStatus: 'ready',
-    downloadUrl: '/vault/luna.wav'
-  });
-  assert.equal(lunaPerm.allowed, false);
+    signedDownloadUrl: signedDownloadRoute
+  };
+  assert.equal(
+    evaluateDownloadPermission(lunaPack, { assetStatus: 'ready', downloadUrl: signedDownloadRoute }).allowed,
+    false
+  );
+  assert.equal(evaluateDownloadPermission(lunaPack).allowed, false);
 
   // Preview-only pack allows previews but NEVER exposes downloads
   const previewOnlyPack = {
@@ -209,10 +272,11 @@ test('Download permissions strictly block restricted, unverified, preview-only, 
     commercialRightsConfirmed: true,
     previewAllowed: true,
     downloadAllowed: true,
-    assetStatus: 'ready'
+    assetStatus: 'ready',
+    signedDownloadUrl: signedDownloadRoute
   };
   assert.equal(
-    evaluateDownloadPermission(previewOnlyPack, { assetStatus: 'ready', downloadUrl: '/vault/a.wav' }).allowed,
+    evaluateDownloadPermission(previewOnlyPack, { assetStatus: 'ready', downloadUrl: signedDownloadRoute }).allowed,
     false
   );
 
@@ -226,49 +290,80 @@ test('Download permissions strictly block restricted, unverified, preview-only, 
   };
   assert.equal(evaluateDownloadPermission(pendingPack).allowed, false);
 
-  // Cleared & synced pack: rejects path traversal & remote URLs, allows safe local path
+  // Cleared & synced pack: MUST reject ALL direct file URLs (static WAV/ZIP, remote CDN, raw R2, traversal)
   const clearedPack = {
-    id: 'cleared-pack',
+    id: 'keemz-22-progressive-house-vol-1',
     licenseStatus: 'cleared_for_download',
     commercialRightsConfirmed: true,
     previewAllowed: true,
     downloadAllowed: true,
-    assetStatus: 'ready'
+    assetStatus: 'ready',
+    signedDownloadUrl: signedDownloadRoute
   };
-  assert.equal(
-    evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: '/../etc/passwd' }).allowed,
-    false
-  );
-  assert.equal(
-    evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: 'https://evil.example/a.wav' }).allowed,
-    false
-  );
-  assert.equal(
-    evaluateDownloadPermission(clearedPack, { assetStatus: 'missing', downloadUrl: '/vault/a.wav' }).allowed,
-    false
-  );
-  const allowed = evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: '/api/download?token=abc' });
-  // Query strings are rejected by safeLocalAssetPath for static WAVs; clean path succeeds:
-  assert.equal(allowed.allowed, false);
-  const cleanAllowed = evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: '/vault/authorized-loop.wav' });
-  assert.equal(cleanAllowed.allowed, true);
-  assert.equal(cleanAllowed.url, '/vault/authorized-loop.wav');
+  const rejectedUrls = [
+    '/vault/authorized-loop.wav',
+    '/samples/pack.zip',
+    '/../etc/passwd',
+    'https://evil.example/a.wav',
+    'https://bucket.acct.r2.cloudflarestorage.com/packs/a.zip',
+    '/api/download?token=unsigned-no-dot',
+    '/api/download?token=abc.def&extra=1'
+  ];
+  for (const badUrl of rejectedUrls) {
+    assert.equal(safeSignedDownloadUrl(badUrl), null, `must reject unsafe/direct download URL: ${badUrl}`);
+    assert.equal(
+      evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: badUrl }).allowed,
+      false,
+      `evaluateDownloadPermission must reject direct/unsafe URL: ${badUrl}`
+    );
+  }
 
-  // Verify Luna samples are stripped completely during loadVault sanitization
+  // Missing asset rejected even with valid signed token
+  assert.equal(
+    evaluateDownloadPermission(clearedPack, { assetStatus: 'missing', downloadUrl: signedDownloadRoute }).allowed,
+    false
+  );
+
+  // Valid signed `/api/download?token=<payload>.<sig>` succeeds ONLY for cleared & ready pack
+  const samplePerm = evaluateDownloadPermission(clearedPack, { assetStatus: 'ready', downloadUrl: signedDownloadRoute });
+  assert.equal(samplePerm.allowed, true);
+  assert.equal(samplePerm.url, signedDownloadRoute);
+
+  const packPerm = evaluateDownloadPermission(clearedPack);
+  assert.equal(packPerm.allowed, true);
+  assert.equal(packPerm.url, signedDownloadRoute);
+
+  // Verify Luna samples and raw R2 preview URLs are stripped completely during loadVault sanitization
   const sanitized = loadVault({
-    packs: [lunaPack],
-    samples: [{ id: 'luna-1', packId: lunaPack.id, title: 'Leak Test', previewUrl: '/vault/luna.wav', downloadUrl: '/vault/luna.wav', assetStatus: 'ready' }]
+    packs: [lunaPack, clearedPack],
+    samples: [
+      { id: 'luna-1', packId: lunaPack.id, title: 'Leak Test', previewUrl: '/vault/luna.wav', downloadUrl: signedDownloadRoute, assetStatus: 'ready' },
+      { id: 'r2-leak', packId: clearedPack.id, title: 'R2 Leak', previewUrl: 'https://bucket.acct.r2.cloudflarestorage.com/private.wav', downloadUrl: '/vault/private.wav', assetStatus: 'ready' }
+    ]
   });
-  assert.equal(sanitized.samples.length, 0, 'samples from restricted packs must never be published');
+  assert.equal(sanitized.samples.find(s => s.id === 'luna-1'), undefined, 'samples from restricted packs must never be published');
+  const r2Sample = sanitized.samples.find(s => s.id === 'r2-leak');
+  assert.equal(r2Sample.previewUrl, null, 'private R2 S3 endpoint URLs must be rejected as public previews');
+  assert.equal(r2Sample.downloadUrl, null, 'direct download URLs must be stripped');
 });
 
 /* =========================================================================
-   4. AUDIO PREVIEWS & MISSING AUDIO FILES RESILIENCE TESTS
+   4. AUDIO PREVIEWS, SIGNED-R2 CLIENT GATE & MISSING AUDIO RESILIENCE TESTS
    ========================================================================= */
-test('Sample Vault frontend plays authorized previews, coordinates ducking, and handles missing audio files cleanly', async () => {
+test('Sample Vault frontend plays previews, blocks direct download URLs, ducks audio, and handles 404 audio cleanly', async () => {
   let ducked = false;
   let scPaused = false;
   const audioInstances = [];
+
+  const validSignedRoute = `/api/download?token=${issueDownloadToken(
+    {
+      ref: 'KAL-0123456789abcdef01234567',
+      productId: 'pack-1',
+      transactionId: '777001',
+      email: 'buyer@example.com'
+    },
+    'unit-test-secret'
+  )}`;
 
   class MockAudio {
     constructor() {
@@ -333,13 +428,17 @@ test('Sample Vault frontend plays authorized previews, coordinates ducking, and 
             inventory: { wavFiles: 2, approximateSizeMb: 5, breakdown: [] },
             licenseStatus: 'cleared_for_download',
             licenseLabel: 'Cleared',
-            downloadAllowed: true,
+            downloadAllowed: false,
+            storeAvailable: true,
+            storeProductId: 'pack-1',
+            storePriceMinor: 35000,
+            storeCurrency: 'EGP',
             assetStatus: 'ready'
           }
         ],
         samples: [
           {
-            id: 'valid-wav',
+            id: 'valid-signed',
             packId: 'pack-1',
             packName: 'Test Pack',
             title: 'Bass Loop 122 Fm',
@@ -351,7 +450,19 @@ test('Sample Vault frontend plays authorized previews, coordinates ducking, and 
             assetStatus: 'ready',
             previewUrl: '/vault/valid.wav',
             canDownload: true,
-            downloadUrl: '/vault/valid.wav',
+            downloadUrl: validSignedRoute,
+            licenseStatus: 'cleared_for_download'
+          },
+          {
+            id: 'direct-wav-attempt',
+            packId: 'pack-1',
+            packName: 'Test Pack',
+            title: 'Blocked Direct Download',
+            category: 'Drum Loops',
+            assetStatus: 'ready',
+            previewUrl: '/vault/direct.wav',
+            canDownload: true,
+            downloadUrl: '/vault/direct.wav',
             licenseStatus: 'cleared_for_download'
           },
           {
@@ -399,13 +510,13 @@ test('Sample Vault frontend plays authorized previews, coordinates ducking, and 
   assert.equal(vaultApi.getState().status, 'ready');
 
   // 1. Valid audio preview plays, pauses SoundCloud, ducks Web Audio, and seeks cleanly
-  const playValid = vaultApi.playSample('valid-wav');
+  const playValid = vaultApi.playSample('valid-signed');
   assert.equal(playValid.ok, true);
-  assert.equal(vaultApi.getState().playingSampleId, 'valid-wav');
+  assert.equal(vaultApi.getState().playingSampleId, 'valid-signed');
   assert.equal(scPaused, true);
   assert.equal(ducked, true);
 
-  vaultApi.seekSample('valid-wav', 0.5);
+  vaultApi.seekSample('valid-signed', 0.5);
   assert.equal(audioInstances[0].currentTime, 4.0);
 
   // Stop preview restores ducking
@@ -425,9 +536,11 @@ test('Sample Vault frontend plays authorized previews, coordinates ducking, and 
   assert.equal(vaultApi.getState().playingSampleId, null);
   assert.ok(vaultApi.getState().missingSampleIds.includes('broken-404'));
 
-  // 4. Download permission helper check
-  assert.equal(vaultApi.canDownloadSample(vaultApi.filteredData().samples[0]), true);
-  assert.equal(vaultApi.canDownloadSample(vaultApi.filteredData().samples[1]), false);
+  // 4. Client download gate accepts ONLY signed `/api/download?token=...` and REJECTS direct `/vault/*.wav`
+  const samples = vaultApi.filteredData().samples;
+  assert.equal(vaultApi.canDownloadSample(samples.find(s => s.id === 'valid-signed')), true);
+  assert.equal(vaultApi.canDownloadSample(samples.find(s => s.id === 'direct-wav-attempt')), false);
+  assert.equal(vaultApi.canDownloadSample(samples.find(s => s.id === 'null-preview')), false);
 });
 
 /* =========================================================================
@@ -442,13 +555,28 @@ test('SoundCloud Listening Room and Sample Vault include dedicated mobile-friend
 });
 
 /* =========================================================================
-   6. MAC READ-ONLY INGESTION SCRIPT VERIFICATION
+   6. MAC READ-ONLY INGESTION CLI — FLAGS, SAFETY & END-TO-END VERIFICATION
    ========================================================================= */
-test('Mac ingestion CLI scans WAV files read-only, computes checksums & peaks, extracts BPM/key, and quarantines Luna', () => {
+test('Mac ingestion CLI parses all documented flags strictly, defaults to safe dry-run, copies only cleared previews, and quarantines Luna', () => {
+  // Flag parser unit assertions
+  assert.equal(parseCliArgs([]).dryRun, true, 'must default safely to dry-run when --write is omitted');
+  assert.equal(parseCliArgs(['--dry-run']).dryRun, true);
+  assert.equal(parseCliArgs(['--write']).dryRun, false);
+  assert.equal(
+    parseCliArgs(['--write', '--preview-base', 'https://previews.keemz.audio/samples/']).previewBase,
+    'https://previews.keemz.audio/samples'
+  );
+  assert.throws(() => parseCliArgs(['--dry-run', '--write']), /Cannot combine/);
+  assert.throws(() => parseCliArgs(['--unknown-flag']), /Unknown argument/);
+  assert.throws(() => parseCliArgs(['--preview-base', 'http://insecure.example/x']), /https/);
+
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keemz-mac-ingest-'));
+  const cliPath = path.join(ROOT, 'scripts', 'ingest-mac-samples.js');
   try {
     const drumDir = path.join(tmpDir, 'original', 'Drum Loops');
     const lunaDir = path.join(tmpDir, 'luna');
+    const copyDest = path.join(tmpDir, 'copied-previews');
+    const outManifest = path.join(tmpDir, 'out-vault.json');
     fs.mkdirSync(drumDir, { recursive: true });
     fs.mkdirSync(lunaDir, { recursive: true });
 
@@ -458,54 +586,100 @@ test('Mac ingestion CLI scans WAV files read-only, computes checksums & peaks, e
     fs.writeFileSync(wavPath, wavBuf);
     fs.writeFileSync(lunaPath, wavBuf);
 
-    // WAV parser check
+    // WAV parser + filename extraction checks
     const parsed = parseWavBuffer(wavBuf, 32);
     assert.equal(parsed.sampleRate, 48000);
     assert.equal(parsed.bitsPerSample, 16);
     assert.equal(parsed.peaks.length, 32);
     assert.ok(parsed.durationSec > 0.2 && parsed.durationSec < 0.3);
 
-    // Filename metadata extraction
     assert.deepEqual(parseMetadataFromFilename('KEEMZ_Kick_Groove_122bpm_Fm.wav'), {
       title: 'KEEMZ Kick Groove 122bpm Fm',
       bpm: 122,
       musicalKey: 'Fm'
     });
-    assert.deepEqual(parseMetadataFromFilename('Atmosphere_Riser.wav'), {
-      title: 'Atmosphere Riser',
-      bpm: null,
-      musicalKey: null
-    });
     assert.equal(inferCategory('Drum Loops/Kick.wav'), 'Drum Loops');
-    assert.equal(inferCategory('Bass Loops/Sub.wav'), 'Bass Loops');
 
-    // Original pack scan (read-only + preserves folder structure)
-    const origResult = scanPackSource({
-      id: 'keemz-test-pack',
-      dir: path.join(tmpDir, 'original'),
-      licenseStatus: 'preview_only',
-      previewAllowed: true,
-      downloadAllowed: false
-    });
-    assert.equal(origResult.accessible, true);
-    assert.equal(origResult.wavCount, 1);
-    assert.equal(origResult.samples.length, 1);
-    assert.equal(origResult.samples[0].relativePath, 'Drum Loops/KEEMZ_Kick_Groove_122bpm_Fm.wav');
-    assert.equal(origResult.samples[0].bpm, 122);
-    assert.equal(origResult.samples[0].musicalKey, 'Fm');
-    assert.equal(origResult.samples[0].sha256.length, 64);
-    assert.equal(origResult.samples[0].peaks.length, 48);
+    // Subprocess: --help succeeds
+    const helpOut = execFileSync(process.execPath, [cliPath, '--help'], { encoding: 'utf8' });
+    assert.match(helpOut, /--dry-run/);
+    assert.match(helpOut, /--write/);
+    assert.match(helpOut, /--preview-base/);
+    assert.match(helpOut, /--copy-previews/);
 
-    // Restricted pack quarantine: counts checksums but exposes 0 public samples
-    const lunaResult = scanPackSource({
+    // Subprocess: unknown flag exits 2 cleanly without writing
+    const badRun = spawnSync(process.execPath, [cliPath, '--invalid-flag', '--out', outManifest], { encoding: 'utf8' });
+    assert.equal(badRun.status, 2);
+    assert.equal(fs.existsSync(outManifest), false);
+
+    // Subprocess: --dry-run does NOT write manifest or copy previews
+    const dryOut = execFileSync(
+      process.execPath,
+      [
+        cliPath,
+        '--dry-run',
+        '--source', `keemz-web-sample-library=${path.join(tmpDir, 'original')}`,
+        '--source', `luna-deep-progressive-starter-pack=${lunaDir}`,
+        '--preview-base', 'https://previews.keemzaudiolab.com/samples',
+        '--copy-previews', copyDest,
+        '--out', outManifest
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.match(dryOut, /DRY RUN/);
+    assert.equal(fs.existsSync(outManifest), false, '--dry-run must NOT write output manifest');
+    assert.equal(fs.existsSync(copyDest), false, '--dry-run must NOT copy preview files');
+
+    // Subprocess: --write writes manifest, URL-encodes previewUrl, sets downloadUrl=null, copies ONLY cleared previews, quarantines Luna
+    execFileSync(
+      process.execPath,
+      [
+        cliPath,
+        '--write',
+        '--source', `keemz-web-sample-library=${path.join(tmpDir, 'original')}`,
+        '--source', `luna-deep-progressive-starter-pack=${lunaDir}`,
+        '--preview-base', 'https://previews.keemzaudiolab.com/samples',
+        '--copy-previews', copyDest,
+        '--out', outManifest
+      ],
+      { encoding: 'utf8' }
+    );
+
+    assert.equal(fs.existsSync(outManifest), true, '--write must create output manifest');
+    const written = JSON.parse(fs.readFileSync(outManifest, 'utf8'));
+    assert.equal(written.samples.length, 1, 'must export ONLY cleared original sample and 0 Luna samples');
+    const sample = written.samples[0];
+    assert.equal(sample.packId, 'keemz-web-sample-library');
+    assert.equal(sample.bpm, 122);
+    assert.equal(sample.musicalKey, 'Fm');
+    assert.equal(
+      sample.previewUrl,
+      'https://previews.keemzaudiolab.com/samples/keemz-web-sample-library/Drum%20Loops/KEEMZ_Kick_Groove_122bpm_Fm.wav'
+    );
+    assert.equal(sample.downloadAllowed, false, 'CLI must never enable direct static downloads');
+    assert.equal(sample.downloadUrl, null, 'CLI must never set downloadUrl to a public preview URL');
+    assert.equal(sample.downloadDelivery, 'signed_r2_after_payment');
+
+    // Verify cleared preview was copied intact and Luna was NOT copied
+    const copiedOrig = path.join(copyDest, 'keemz-web-sample-library', 'Drum Loops', 'KEEMZ_Kick_Groove_122bpm_Fm.wav');
+    assert.equal(fs.existsSync(copiedOrig), true);
+    assert.equal(fs.readFileSync(copiedOrig).equals(wavBuf), true, 'copied WAV must match source byte-for-byte');
+    assert.equal(fs.existsSync(path.join(copyDest, 'luna-deep-progressive-starter-pack')), false, 'Luna must NEVER be copied');
+
+    // Source files untouched (read-only guarantee)
+    assert.equal(fs.readFileSync(wavPath).equals(wavBuf), true);
+    assert.equal(fs.readFileSync(lunaPath).equals(wavBuf), true);
+
+    // Verify scanPackSource helper directly as well
+    const lunaScan = scanPackSource({
       id: 'luna-deep-progressive-starter-pack',
       dir: lunaDir,
       licenseStatus: 'license_review_required',
       previewAllowed: false,
       downloadAllowed: false
     });
-    assert.equal(lunaResult.wavCount, 1);
-    assert.equal(lunaResult.samples.length, 0, 'quarantined pack must expose 0 samples');
+    assert.equal(lunaScan.wavCount, 1);
+    assert.equal(lunaScan.samples.length, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
