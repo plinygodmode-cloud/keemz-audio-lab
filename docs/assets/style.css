@@ -2826,3 +2826,161 @@ body { color: var(--bone); font-family: var(--mono); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .hero-line { animation: none; clip-path: none; }
 }
+
+
+/* ----------------------------------------------------- scroll signal path ---
+   A single pinned stage, with its SVG trajectory scrubbed by page scroll.
+   The path is a lightweight vector layer; the existing Three.js field remains
+   the only WebGL scene. */
+.signal-journey {
+  position: relative;
+  height: 240svh;
+  background: var(--ink);
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.signal-journey-pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100svh;
+  padding: clamp(26px, 4vw, 54px) var(--pad) clamp(22px, 3vw, 38px);
+  overflow: hidden;
+  isolation: isolate;
+}
+.signal-journey-pin::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(72vw, 900px);
+  aspect-ratio: 1;
+  right: -18%;
+  top: 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 74, 23, 0.075), transparent 68%);
+  pointer-events: none;
+}
+.signal-journey-head,
+.signal-journey-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.signal-journey-head .eyebrow span { color: var(--ember); padding: 0 8px; }
+.signal-readout { color: var(--ember-2); font-variant-numeric: tabular-nums; }
+.signal-journey-copy {
+  width: min(100%, 760px);
+  margin: clamp(28px, 6vh, 72px) 0 0;
+}
+.signal-journey-copy > p:first-child {
+  color: var(--bone-3);
+  margin-bottom: 18px;
+}
+.signal-journey-copy h2 {
+  font-family: var(--display);
+  font-size: clamp(2.8rem, 7vw, 7.4rem);
+  line-height: 0.94;
+  letter-spacing: -0.065em;
+  font-weight: 700;
+}
+.signal-journey-copy h2 em {
+  color: var(--ember-2);
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.signal-journey-copy > p:last-child {
+  max-width: 42ch;
+  margin-top: 22px;
+  color: var(--bone-2);
+  font-size: clamp(0.92rem, 1.1vw, 1.05rem);
+}
+.signal-visual {
+  width: 100%;
+  margin: auto 0;
+  padding: 12px 0;
+}
+.signal-map {
+  width: 100%;
+  height: clamp(220px, 29vw, 360px);
+  overflow: visible;
+}
+.signal-path-base,
+.signal-path-glow,
+.signal-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.signal-path-base {
+  stroke: rgba(240, 236, 227, 0.13);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 10;
+}
+.signal-path-glow {
+  stroke: rgba(255, 74, 23, 0.22);
+  stroke-width: 14;
+  filter: blur(12px);
+}
+.signal-path {
+  stroke: var(--ember-2);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 7px rgba(255, 74, 23, 0.42));
+}
+.signal-nodes circle {
+  fill: var(--ink);
+  stroke: rgba(240, 236, 227, 0.32);
+  stroke-width: 1.5;
+  transition: fill 260ms var(--ease), stroke 260ms var(--ease), r 260ms var(--ease);
+}
+.signal-nodes circle.is-active {
+  fill: var(--ember);
+  stroke: var(--bone);
+  r: 9;
+}
+.signal-labels {
+  fill: var(--bone-3);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+.signal-journey-foot {
+  color: var(--bone-3);
+}
+.signal-foot-line {
+  flex: 1;
+  max-width: 180px;
+  height: 1px;
+  background: var(--line);
+}
+@media (max-width: 700px) {
+  .signal-journey { height: 210svh; }
+  .signal-journey-pin {
+    min-height: 100svh;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  .signal-journey-head,
+  .signal-journey-foot { gap: 10px; }
+  .signal-journey-head .eyebrow,
+  .signal-journey-foot .mono { font-size: 0.52rem; letter-spacing: 0.1em; }
+  .signal-journey-copy { margin-top: 34px; }
+  .signal-journey-copy h2 { font-size: clamp(2.7rem, 12vw, 4.7rem); }
+  .signal-journey-copy > p:last-child { max-width: 32ch; margin-top: 14px; }
+  .signal-map {
+    width: 150%;
+    max-width: none;
+    height: 320px;
+    margin-left: -25%;
+  }
+  .signal-labels { font-size: 19px; letter-spacing: 1px; }
+  .signal-foot-line { max-width: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-journey { height: auto; }
+  .signal-journey-pin { position: relative; min-height: 90svh; }
+  .signal-nodes circle { transition: none; }
+}
