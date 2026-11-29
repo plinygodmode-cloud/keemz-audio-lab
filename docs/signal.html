@@ -5,44 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#050505">
   <meta name="color-scheme" content="dark">
-  <title>KEEMZ / SIGNAL</title>
-  <meta name="description" content="An interactive sound field by KEEMZ Audio Lab.">
-  <link rel="canonical" href="https://keemz-audio-lab-eosin.vercel.app/signal">
-  <link rel="preload" href="assets/fonts/syne-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <title>KEEMZ / Audio Lab</title>
+  <meta name="description" content="KEEMZ. Sound, light, and interaction.">
+  <link rel="preload" href="assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-mono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/signal.css">
 </head>
 <body class="signal-page">
-  <canvas id="bg" class="signal-canvas" aria-hidden="true"></canvas>
-  <div class="signal-grain" aria-hidden="true"></div>
-  <header class="signal-header">
-    <a href="index.html" class="signal-brand">KEEMZ<span>/</span>LAB</a>
-    <div class="signal-meta">INDEPENDENT SOUND SYSTEM <span>·</span> CAIRO / GLOBAL</div>
-    <button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">SOUND OFF <i></i></button>
+  <canvas id="portrait-field" aria-label="A point-cloud portrait that follows the cursor"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="wordmark" aria-hidden="true">KEEMZ</div>
+  <header class="topbar">
+    <a class="brand" href="index.html">KEEMZ<span>®</span></a>
+    <span class="topline">INDEPENDENT AUDIO / VISUAL PRACTICE</span>
+    <button id="music-toggle" type="button" aria-pressed="false">SOUND OFF <i></i></button>
   </header>
-  <main id="signal-main">
-    <section class="signal-screen signal-screen--hero">
-      <p class="eyebrow">[ 001 / FREQUENCY ]</p>
-      <p class="microcopy">TECHNOLOGY AS RAW MATERIAL<br>RULES, DATA, PEOPLE</p>
-      <h1>FEEL THE<br><span>FREQUENCY.</span></h1>
-      <p class="subcopy">SOUND IS A MOVING SYSTEM.<br>MOVE THROUGH IT.</p>
-      <a href="#signal-process" class="scroll-cue">SCROLL TO DISTURB THE FIELD <span>↓</span></a>
-    </section>
-    <section class="signal-screen signal-screen--process" id="signal-process">
-      <p class="eyebrow">[ 002 / PROCESS ]</p>
-      <h2>EXPERIMENT<br><span>OVER FORMULA.</span></h2>
-      <div class="signal-notes"><p>01 / RHYTHM</p><p>02 / TEXTURE</p><p>03 / PRESSURE</p><p>04 / FEELING</p></div>
-      <p class="side-note">IDEA PICKS THE TOOLS.<br>THE SOUND FINDS ITS SHAPE.</p>
-    </section>
-    <section class="signal-screen signal-screen--end">
-      <p class="eyebrow">[ 003 / TRANSMISSION ]</p>
-      <h2>SOUND,<br><span>ENGINEERED.</span></h2>
-      <p class="subcopy">KEEMZ AUDIO LAB / 2026</p>
-      <a href="index.html" class="return-link">← RETURN TO ENTRY</a>
-    </section>
+  <main class="hero">
+    <div class="hero-index">[ 001 — AUDIO / FORM / MOTION ]</div>
+    <div class="hero-copy">
+      <p>DESIGN IN FREQUENCY</p>
+      <h1>Sound<br>has a <em>shape.</em></h1>
+      <span class="hero-foot">MOVE YOUR CURSOR. TOUCH THE SIGNAL.</span>
+    </div>
+    <div class="hero-bottom"><span>KEEMZ AUDIO LAB</span><span>100,000+ LIGHT POINTS</span><span>CAIRO / EVERYWHERE</span></div>
   </main>
   <audio id="background-track" loop preload="none" playsinline></audio>
-  <script type="module" src="assets/scene.js"></script>
+  <script defer src="assets/scene.js"></script>
   <script defer src="assets/signal.js"></script>
 </body>
 </html>
