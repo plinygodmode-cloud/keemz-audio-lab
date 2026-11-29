@@ -220,6 +220,50 @@
       </div>
     </section>
 
+    <!-- ───────────────────────── signal path / scrolltide-inspired ───── -->
+    <section class="signal-journey" id="signal-path" aria-labelledby="signal-title">
+      <div class="signal-journey-pin">
+        <header class="signal-journey-head">
+          <p class="eyebrow mono">The signal path <span>·</span> 01 / 05</p>
+          <p class="mono signal-readout" id="signal-readout" aria-live="off">00% / INPUT</p>
+        </header>
+
+        <div class="signal-journey-copy">
+          <p class="mono">FROM FIRST FREQUENCY TO FINAL MASTER</p>
+          <h2 id="signal-title">Every detail<br>finds its <em>place.</em></h2>
+          <p>Trace the signal through the lab. Each stage earns its space, every move serves the record.</p>
+        </div>
+
+        <div class="signal-visual" aria-hidden="true">
+          <svg class="signal-map" viewBox="0 0 1000 360" role="presentation" focusable="false">
+            <path class="signal-path-base" d="M 34 286 C 125 286 134 74 238 74 S 364 294 480 205 S 653 74 760 154 S 879 278 966 54" />
+            <path class="signal-path-glow" d="M 34 286 C 125 286 134 74 238 74 S 364 294 480 205 S 653 74 760 154 S 879 278 966 54" />
+            <path class="signal-path" data-signal-path d="M 34 286 C 125 286 134 74 238 74 S 364 294 480 205 S 653 74 760 154 S 879 278 966 54" />
+            <g class="signal-nodes">
+              <circle cx="34" cy="286" r="7" data-signal-beat="0" />
+              <circle cx="238" cy="74" r="7" data-signal-beat="1" />
+              <circle cx="480" cy="205" r="7" data-signal-beat="2" />
+              <circle cx="760" cy="154" r="7" data-signal-beat="3" />
+              <circle cx="966" cy="54" r="7" data-signal-beat="4" />
+            </g>
+            <g class="signal-labels">
+              <text x="34" y="330">01 / INPUT</text>
+              <text x="238" y="38" text-anchor="middle">02 / DESIGN</text>
+              <text x="480" y="250" text-anchor="middle">03 / BUILD</text>
+              <text x="760" y="198" text-anchor="middle">04 / MIX</text>
+              <text x="966" y="25" text-anchor="end">05 / MASTER</text>
+            </g>
+          </svg>
+        </div>
+
+        <footer class="signal-journey-foot">
+          <span class="mono">SCROLL TO TRACE THE SIGNAL</span>
+          <span class="signal-foot-line" aria-hidden="true"></span>
+          <span class="mono">KEEMZ / AUDIO LAB</span>
+        </footer>
+      </div>
+    </section>
+
     <!-- ───────────────────────────── vault ──────────────────────────── -->
     <section class="section store" id="store">
       <header class="section-head">
