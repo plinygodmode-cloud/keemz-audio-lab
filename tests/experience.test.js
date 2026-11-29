@@ -280,3 +280,17 @@ test('GitHub Pages docs/ build is up to date with relative asset paths', () => {
   assert.doesNotMatch(docsSignal, /(?:href|src|data-portrait-src)="\/assets\//, 'docs/signal.html must use relative asset paths');
   assert.match(docsIndex, /href="signal\.html"/);
 });
+
+test('visual QA regression guards: unobstructed hero WebGL2 stage, mobile drawer visibility, and crisp SVG icons', () => {
+  const styleCss = read('assets/style.css');
+  const appJs = read('assets/app.js');
+
+  assert.match(styleCss, /\.hero::before,\s*\.hero::after\s*\{\s*display:\s*none;/);
+  assert.match(styleCss, /\.studio-profile\s+\.service-card\s*\{/);
+  assert.match(appJs, /menu\.hidden\s*=\s*!open;/);
+
+  for (const page of ['index.html', 'signal.html', 'licensing.html', '404.html']) {
+    const html = read(page);
+    assert.doesNotMatch(html, /[→↗↘←↑↓▾◈◉⊕◎]/, `${page} should use inline SVG icons instead of unsupported Unicode glyphs`);
+  }
+});

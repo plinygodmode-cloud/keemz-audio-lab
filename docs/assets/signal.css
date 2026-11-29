@@ -79,6 +79,19 @@ body {
   letter-spacing: 0.14em;
 }
 
+.ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  vertical-align: -0.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -537,7 +550,7 @@ main {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 420 / 620;
+  aspect-ratio: 420 / 746;
   object-fit: cover;
   object-position: center top;
 }
@@ -562,8 +575,8 @@ main {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
-  padding: clamp(86px, 11vh, 112px) clamp(20px, 4.5vw, 68px) clamp(92px, 11vh, 116px);
+  gap: 14px;
+  padding: clamp(84px, 10vh, 108px) clamp(20px, 4.5vw, 68px) clamp(84px, 10vh, 108px);
   overflow: hidden;
 }
 .path-head {
@@ -781,10 +794,23 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
-.audio-dock-nav button:hover {
+.audio-dock-nav button svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.audio-dock-nav button:hover,
+.audio-dock-nav button:focus-visible {
   border-color: var(--gold);
   color: var(--gold-soft);
+  outline: none;
 }
 .audio-dock-vol {
   display: inline-flex;

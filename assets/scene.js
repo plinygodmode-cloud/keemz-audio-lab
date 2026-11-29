@@ -148,13 +148,13 @@
       // Subtle organic tangential curl as particles part and heal back
       vec2 tang = vec2(-dir.y, dir.x);
       float curl = sin(uTime * 3.2 + seed * 12.0) * 0.24;
-      vec2 push = (dir + tang * curl) * strength * (0.21 + 0.08 * seed);
+      vec2 push = (dir + tang * curl) * strength * (0.15 + 0.06 * seed);
       holeOffset += vec2(push.x / uAspect, push.y);
 
-      // Luminous glowing rim around the healing void
-      float ring = exp(-pow((dist - rad * 1.05) / (rad * 0.55), 2.0));
-      rimGlow += ring * h.z * 0.85;
-      holeFade *= (1.0 - strength * 0.55);
+      // Luminous golden rim around the healing void
+      float ring = exp(-pow((dist - rad * 1.05) / (rad * 0.52), 2.0));
+      rimGlow += ring * h.z * 0.42;
+      holeFade *= (1.0 - strength * 0.68);
     }
 
     // Expanding concentric harmonic ripple on click / tap
@@ -229,15 +229,15 @@
     float shape = mix(core, halo, 0.45);
 
     // Warm studio champagne-gold key light relighting + ivory specular highlight
-    vec3 warmLight = vec3(1.0, 0.92, 0.74);
-    vec3 ivorySpec = vec3(1.0, 0.98, 0.94);
+    vec3 warmLight = vec3(0.96, 0.80, 0.48);
+    vec3 ivorySpec = vec3(1.0, 0.96, 0.88);
 
-    vec3 col = vColor * (0.94 + vRelight * 1.05);
-    col += warmLight * (vRelight * 0.34 + vRimGlow * 0.48);
-    col += ivorySpec * (vRipple * 0.62 + max(0.0, vRelight - 0.85) * 0.35);
+    vec3 col = vColor * (0.94 + vRelight * 0.85);
+    col += warmLight * (vRelight * 0.28 + vRimGlow * 0.36);
+    col += ivorySpec * (vRipple * 0.36 + max(0.0, vRelight - 0.85) * 0.26);
     col = min(col, vec3(1.0));
 
-    float alpha = shape * vAlpha * clamp(0.76 + vRelight * 0.24 + vRimGlow * 0.32 + vRipple * 0.38, 0.0, 1.0);
+    float alpha = shape * vAlpha * clamp(0.76 + vRelight * 0.22 + vRimGlow * 0.22 + vRipple * 0.28, 0.0, 1.0);
     outColor = vec4(col * alpha, alpha);
   }
   `;
@@ -484,14 +484,19 @@
 
       // Tier 2 (drawn second / midground): Full Shoulders, Overcoat, Lapels, Arms & Silhouette
       guard = 0;
-      while (made < torsoTarget && guard++ < (torsoTarget - atmoTarget) * 18) {
-        const u = 0.335 + rand() * 0.335;
-        const v = 0.30 + rand() * 0.695;
+      while (made < torsoTarget && guard++ < (torsoTarget - atmoTarget) * 24) {
+        const u = 0.31 + rand() * 0.38;
+        const v = 0.26 + rand() * 0.73;
         const mask = figureMask(u, v);
         if (mask < 0.05 || rand() > mask) continue;
 
+        const tu = (u - 0.5) / 0.19;
+        const tv = (v - 0.62) / 0.37;
+        const torsoFeather = Math.max(0, 1.0 - Math.pow(tu * tu + tv * tv, 1.5));
+        if (torsoFeather <= 0.02) continue;
+
         const px = samplePixel(u, v);
-        const acceptProb = 0.34 + px.lum * 0.56 + px.edge * 0.62;
+        const acceptProb = (0.34 + px.lum * 0.56 + px.edge * 0.62) * (0.35 + torsoFeather * 0.65);
         if (rand() > Math.min(1, acceptProb)) continue;
 
         writeParticle(u, v, px, 0.45 + px.edge * 0.35, false);
@@ -499,16 +504,22 @@
 
       // Tier 3 (drawn last / foreground): High-detail Face, Hair, Sunglasses, Neck & Chains
       guard = 0;
-      while (made < COUNT && guard++ < (COUNT - torsoTarget) * 18) {
-        const u = 0.405 + rand() * 0.185;
-        const v = 0.105 + rand() * 0.365;
+      while (made < COUNT && guard++ < (COUNT - torsoTarget) * 28) {
+        const u = 0.385 + rand() * 0.23;
+        const v = 0.095 + rand() * 0.42;
         const mask = figureMask(u, v);
         if (mask < 0.08 || rand() > mask) continue;
+
+        // Smooth elliptical feathering eliminates any rectangular sampling boundary across chest/shoulders
+        const fu = (u - 0.5) / 0.115;
+        const fv = (v - 0.305) / 0.21;
+        const faceEllipse = Math.max(0, 1.0 - Math.pow(fu * fu + fv * fv, 1.35));
+        if (faceEllipse <= 0.02) continue;
 
         const px = samplePixel(u, v);
         const fz = faceZoneWeight(u, v);
         // Retain both highlights AND dark sunglasses/hair/beard contours via edge + face zone priority
-        const acceptProb = 0.36 + px.lum * 0.48 + px.edge * 0.65 + fz * 0.28;
+        const acceptProb = (0.36 + px.lum * 0.48 + px.edge * 0.65 + fz * 0.28) * faceEllipse;
         if (rand() > Math.min(1, acceptProb)) continue;
 
         writeParticle(u, v, px, Math.min(1, 0.65 + fz * 0.35), false);

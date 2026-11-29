@@ -206,6 +206,7 @@
   function setMenu(open) {
     if (!menu || !menuToggle) return;
     menuOpen = open;
+    menu.hidden = !open;
     menu.classList.toggle('open', open);
     menu.setAttribute('aria-hidden', String(!open));
     menuToggle.setAttribute('aria-expanded', String(open));
@@ -341,6 +342,13 @@
   }
 
   /* ------------------------------ services -------------------------------- */
+  const icoUpRight = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg>';
+  const serviceIcons = [
+    '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 2l6 6-6 6-6-6Z"/><circle cx="8" cy="8" r="1.5"/></svg>',
+    '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2"/></svg>',
+    '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11M2.5 8h11"/></svg>',
+    '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3"/></svg>'
+  ];
   const serviceRoot = $('#service-grid');
   if (serviceRoot) {
     if (config.services.length) {
@@ -348,12 +356,12 @@
         .map(
           (service, index) => `<article class="service-card">
             <span class="service-number">${escapeHtml(text(service.number, 4) || String(index + 1).padStart(2, '0'))}</span>
-            <span class="service-glyph" aria-hidden="true">${escapeHtml(text(service.glyph, 2) || '◈')}</span>
+            <span class="service-glyph" aria-hidden="true">${serviceIcons[index % serviceIcons.length]}</span>
             <h3>${escapeHtml(text(service.name, 60) || 'Studio service')}</h3>
             <p>${escapeHtml(text(service.description, 400))}</p>
             ${
               service.inquiry
-                ? `<button class="service-cta" type="button" data-inquiry="${escapeHtml(text(service.inquiry, 60))}">Start an inquiry <span aria-hidden="true">↗</span></button>`
+                ? `<button class="service-cta" type="button" data-inquiry="${escapeHtml(text(service.inquiry, 60))}">Start an inquiry ${icoUpRight}</button>`
                 : ''
             }
           </article>`
@@ -380,7 +388,7 @@
           ([key, url]) =>
             `<a class="channel-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
               socialNames[key] || key
-            )} <span aria-hidden="true">↗</span></a>`
+            )} ${icoUpRight}</a>`
         )
         .join('');
     }
@@ -388,14 +396,14 @@
     if (socialRoot) {
       const links = entries.map(
         ([key, url]) =>
-          `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(socialNames[key] || key)} ↗</a>`
+          `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(socialNames[key] || key)} ${icoUpRight}</a>`
       );
       if (config.contactEmail) {
-        links.push(`<a href="mailto:${escapeHtml(config.contactEmail)}">Email ↗</a>`);
+        links.push(`<a href="mailto:${escapeHtml(config.contactEmail)}">Email ${icoUpRight}</a>`);
       }
       if (config.whatsapp) {
         links.push(
-          `<a href="https://wa.me/${escapeHtml(config.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>`
+          `<a href="https://wa.me/${escapeHtml(config.whatsapp.replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">WhatsApp ${icoUpRight}</a>`
         );
       }
       socialRoot.innerHTML = links.join('');
@@ -408,7 +416,7 @@
           ([key, url]) =>
             `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
               socialNames[key] || key
-            )} ↗</a>`
+            )} ${icoUpRight}</a>`
         )
         .join('');
     }
@@ -558,7 +566,7 @@
 
     const art = track.artwork
       ? `<span class="track-art"><img src="${escapeHtml(track.artwork)}" alt="" width="52" height="52" loading="lazy" decoding="async"></span>`
-      : `<span class="track-art" aria-hidden="true"><span class="track-art-glyph">◈</span></span>`;
+      : `<span class="track-art" aria-hidden="true"><span class="track-art-glyph">${serviceIcons[0]}</span></span>`;
 
     let action = '<span class="track-dead">Preview soon</span>';
     if (track.playable) {
@@ -612,7 +620,7 @@
       trackRoot.innerHTML = `<div class="track-empty">
         <b>No public previews yet.</b>
         <small>Previews appear here once a release is cleared for public listening. In the meantime, ask the studio for a private listening link.</small>
-        <a class="text-link" href="#contact">Request a listening link <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="#contact">Request a listening link ${icoUpRight}</a>
       </div>`;
       if (trackStatus) trackStatus.textContent = '';
       return;
@@ -900,7 +908,7 @@
       storeRoot.innerHTML = `<div class="store-state">
         <b>No packs are on sale right now.</b>
         <small>Packs appear here only once a real product, price and private download file are configured. Commission a custom kit or ask about upcoming releases.</small>
-        <a class="text-link" href="#contact">Commission a pack <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href="#contact">Commission a pack ${icoUpRight}</a>
       </div>`;
       return;
     }
@@ -990,7 +998,7 @@
         cartLines.innerHTML = `<div class="cart-empty">
           <b>Your bag is empty.</b>
           <span>Find your next sound in the sample vault.</span>
-          <a class="text-link" href="#store" data-close-cart>Browse packs <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="#store" data-close-cart>Browse packs ${icoUpRight}</a>
         </div>`;
       } else {
         cartLines.innerHTML = rows
