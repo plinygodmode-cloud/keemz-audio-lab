@@ -1,0 +1,1024 @@
+/* ==========================================================================
+   KEEMZ AUDIO LAB — /signal Exhibition Stylesheet
+   Giant Bodoni Moda display + 128k WebGL2 portrait + smooth scroll narrative
+   ========================================================================== */
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/assets/fonts/bodoni-moda-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/assets/fonts/bodoni-moda-latin-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bodoni Moda';
+  src: url('/assets/fonts/bodoni-moda-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/assets/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('/assets/fonts/dm-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --black: #050506;
+  --surface: #0a0a0d;
+  --white: #f2efe9;
+  --muted: rgba(242, 239, 233, 0.7);
+  --dim: rgba(242, 239, 233, 0.42);
+  --line: rgba(242, 239, 233, 0.14);
+  --line-soft: rgba(242, 239, 233, 0.08);
+  --gold: #e8c46a;
+  --gold-soft: #f4dca0;
+  --bodoni: 'Bodoni Moda', 'Bodoni 72', Didot, Georgia, serif;
+  --sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'DM Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  background: var(--black);
+  color: var(--white);
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.ico {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  vertical-align: -0.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--gold);
+  color: var(--black);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+.scroll-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 90;
+  pointer-events: none;
+}
+.scroll-rail span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--gold);
+}
+
+/* ---- Fixed WebGL2 Stage ---- */
+.signal-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse 62% 58% at 50% 42%, #121010 0%, #050506 54%, #020203 100%);
+  pointer-events: none;
+}
+.stage-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(22% - 0.5px), rgba(242, 237, 227, 0.04) 22%, transparent calc(22% + 0.5px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(242, 237, 227, 0.03) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to right, transparent calc(78% - 0.5px), rgba(242, 237, 227, 0.04) 78%, transparent calc(78% + 0.5px));
+}
+.portrait-photo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center 44%;
+  opacity: 0;
+  filter: contrast(1.06) brightness(0.92);
+  z-index: 0;
+  transition: opacity 0.65s ease;
+}
+body.webgl-ready .portrait-photo {
+  opacity: 0;
+}
+body.webgl-unavailable .portrait-photo {
+  opacity: 0.92;
+  z-index: 2;
+  mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
+  -webkit-mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
+}
+.wordmark {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  top: 52%;
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  white-space: nowrap;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: clamp(6.2rem, 23.6vw, 31.5rem);
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+  color: rgba(244, 238, 228, 0.9);
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 236, 0.95) 0%,
+    rgba(234, 226, 212, 0.84) 55%,
+    rgba(196, 184, 162, 0.46) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 28px 64px rgba(0, 0, 0, 0.88));
+  user-select: none;
+}
+.stage-depth-shadow {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  top: 58%;
+  width: min(44vw, 560px);
+  height: min(84vh, 780px);
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 48% 58% at 50% 50%,
+    rgba(3, 3, 4, 0.78) 0%,
+    rgba(3, 3, 4, 0.48) 44%,
+    rgba(3, 3, 4, 0.14) 72%,
+    transparent 100%
+  );
+}
+#portrait-field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+}
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background:
+    radial-gradient(ellipse 68% 66% at 50% 46%, transparent 32%, rgba(5, 5, 6, 0.72) 100%),
+    linear-gradient(to bottom, rgba(5, 5, 6, 0.56) 0%, transparent 18%, transparent 72%, rgba(5, 5, 6, 0.88) 100%);
+}
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  opacity: 0.1;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+}
+
+/* ---- Topbar ---- */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: max(18px, env(safe-area-inset-top)) clamp(20px, 4.5vw, 68px) 18px;
+  border-bottom: 1px solid rgba(242, 239, 233, 0.1);
+  background: linear-gradient(to bottom, rgba(5, 5, 6, 0.78), rgba(5, 5, 6, 0.08));
+  transition: background 0.3s ease, backdrop-filter 0.3s ease;
+}
+.topbar.is-scrolled {
+  background: rgba(5, 5, 6, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.brand {
+  font-family: var(--bodoni);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--white);
+  text-decoration: none;
+}
+.brand span {
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  font-weight: 400;
+  vertical-align: super;
+  margin-left: 3px;
+  color: var(--gold);
+}
+.top-nav {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.8vw, 40px);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+}
+.top-nav a {
+  color: var(--dim);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.top-nav a:hover,
+.top-nav a:focus-visible {
+  color: var(--white);
+  outline: none;
+}
+.top-nav span[aria-current="page"] {
+  color: var(--gold-soft);
+}
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(5, 5, 6, 0.56);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
+  border-color: var(--gold);
+  color: var(--white);
+  outline: none;
+}
+.sound-toggle.is-playing {
+  border-color: rgba(232, 196, 106, 0.65);
+  background: rgba(232, 196, 106, 0.1);
+  color: var(--gold-soft);
+}
+.sound-toggle i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(242, 239, 233, 0.35);
+}
+.sound-toggle.is-playing i {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(232, 196, 106, 0.9);
+}
+
+main {
+  position: relative;
+  z-index: 10;
+}
+
+/* ---- Chapter 01: Hero ---- */
+.signal-hero {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(20vh, 1fr) auto;
+  gap: 20px;
+  padding: clamp(92px, 11vh, 118px) clamp(20px, 4.5vw, 68px) clamp(92px, 11vh, 118px);
+  pointer-events: none;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.6rem;
+  color: var(--dim);
+}
+.hero-copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: end;
+  gap: 32px;
+}
+.hero-copy {
+  pointer-events: auto;
+  max-width: 620px;
+}
+.kicker {
+  margin: 0 0 14px;
+  font-size: 0.62rem;
+  color: var(--gold-soft);
+}
+.signal-hero h1 {
+  margin: 0;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: clamp(3.8rem, 8.8vw, 9.2rem);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  color: var(--white);
+  text-shadow: 0 12px 48px rgba(5, 5, 6, 0.72);
+}
+.signal-hero h1 em {
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.hero-sub {
+  margin: 22px 0 0;
+  max-width: 44ch;
+  color: var(--muted);
+}
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 24px;
+}
+.sig-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(242, 239, 233, 0.42);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.sig-link--muted {
+  color: var(--muted);
+  border-bottom-color: rgba(242, 239, 233, 0.2);
+}
+.sig-link:hover,
+.sig-link:focus-visible {
+  color: var(--gold-soft);
+  border-bottom-color: var(--gold);
+  outline: none;
+}
+.hero-meta {
+  justify-self: end;
+  text-align: right;
+  display: grid;
+  gap: 8px;
+  font-size: 0.6rem;
+  color: var(--dim);
+}
+.hero-meta [data-particle-count] {
+  color: var(--gold-soft);
+}
+
+/* ---- Chapter 02: Frequency Study & Analog Portrait ---- */
+.signal-study {
+  padding: clamp(72px, 10vw, 132px) clamp(20px, 4.5vw, 68px);
+  background: rgba(5, 5, 6, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+}
+.study-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 380px);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+.signal-study h2 {
+  margin: 0;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 6.2vw, 5.8rem);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+}
+.signal-study h2 em {
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.study-lede {
+  margin: 22px 0 34px;
+  max-width: 52ch;
+  color: var(--muted);
+}
+.principles {
+  list-style: none;
+  margin: 0 0 42px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.principles li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px 14px 18px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.principles span {
+  font-size: 0.62rem;
+  color: var(--gold);
+}
+.principles b {
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--white);
+}
+.study-audio-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.6rem;
+  color: var(--dim);
+}
+.transmission-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.transmission-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: rgba(12, 12, 15, 0.72);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.transmission-card.is-active {
+  border-color: var(--gold);
+  background: rgba(232, 196, 106, 0.08);
+}
+.transmission-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.56rem;
+  color: var(--dim);
+}
+.transmission-index { color: var(--gold-soft); }
+.transmission-badge {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  font-size: 0.5rem;
+}
+.transmission-title {
+  margin: 0;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: 1.5rem;
+  line-height: 1.05;
+}
+.transmission-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.transmission-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.transmission-specs {
+  font-size: 0.55rem;
+  color: var(--dim);
+}
+.transmission-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--white);
+  font-size: 0.58rem;
+  cursor: pointer;
+}
+.transmission-card.is-active .transmission-play {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--black);
+}
+.transmission-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.study-portrait {
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+}
+.study-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 420 / 746;
+  object-fit: cover;
+  object-position: center top;
+}
+.study-portrait figcaption {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.58rem;
+  color: var(--dim);
+}
+
+/* ---- Chapter 03: Scroll-Driven Signal Path ---- */
+.signal-path-stage {
+  position: relative;
+  height: 210svh;
+  background: rgba(5, 5, 6, 0.94);
+  border-top: 1px solid var(--line);
+}
+.signal-path-pin {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: clamp(84px, 10vh, 108px) clamp(20px, 4.5vw, 68px) clamp(84px, 10vh, 108px);
+  overflow: hidden;
+}
+.path-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 0.62rem;
+  color: var(--dim);
+}
+#signal-readout {
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+.path-copy h2 {
+  margin: 0;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 6vw, 5.4rem);
+  line-height: 0.9;
+}
+.path-copy h2 em {
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.path-visual {
+  width: 100%;
+  overflow: hidden;
+}
+.path-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: clamp(180px, 26vw, 310px);
+}
+.path-base,
+.path-glow,
+.path-live {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.path-base {
+  stroke: rgba(242, 239, 233, 0.14);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 10;
+}
+.path-glow {
+  stroke: rgba(232, 196, 106, 0.22);
+  stroke-width: 14;
+  filter: blur(11px);
+}
+.path-live {
+  stroke: var(--gold-soft);
+  stroke-width: 2.4;
+}
+.path-nodes circle {
+  fill: var(--black);
+  stroke: rgba(242, 239, 233, 0.35);
+  stroke-width: 1.5;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+.path-nodes circle.is-active {
+  fill: var(--gold);
+  stroke: var(--white);
+}
+.path-labels {
+  fill: var(--dim);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 2px;
+}
+.path-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+.sig-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+  color: var(--black);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+.sig-cta:hover,
+.sig-cta:focus-visible {
+  background: var(--gold-soft);
+  border-color: var(--gold-soft);
+  outline: none;
+}
+
+/* ---- Footer ---- */
+.signal-footer {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 28px clamp(20px, 4.5vw, 68px) calc(104px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: #040405;
+  font-size: 0.58rem;
+  color: var(--dim);
+}
+.signal-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.signal-footer a:hover {
+  color: var(--gold-soft);
+}
+
+/* ---- Shared Responsive Floating Audio Dock ---- */
+.audio-dock {
+  position: fixed;
+  right: clamp(16px, 3vw, 36px);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(9, 9, 11, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+.audio-dock.is-playing {
+  border-color: rgba(232, 196, 106, 0.52);
+}
+.audio-dock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(242, 239, 233, 0.04);
+  color: var(--white);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.audio-dock.is-playing .audio-dock-toggle {
+  border-color: var(--gold);
+  color: var(--gold-soft);
+}
+.audio-dock-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(242, 239, 233, 0.35);
+}
+.audio-dock.is-playing .audio-dock-dot {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(232, 196, 106, 0.9);
+}
+.audio-dock-meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+.audio-dock-meter span {
+  width: 2px;
+  height: 100%;
+  background: var(--gold);
+  transform-origin: bottom;
+  transform: scaleY(0.2);
+}
+.audio-dock-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.audio-dock-info strong {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.audio-dock-info small {
+  font-size: 0.52rem;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.audio-dock-nav {
+  display: inline-flex;
+  gap: 4px;
+}
+.audio-dock-nav button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.audio-dock-nav button svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.audio-dock-nav button:hover,
+.audio-dock-nav button:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold-soft);
+  outline: none;
+}
+.audio-dock-vol {
+  display: inline-flex;
+  align-items: center;
+}
+.audio-dock-vol input[type="range"] {
+  width: 66px;
+  accent-color: var(--gold);
+}
+
+@media (max-width: 1020px) {
+  .study-grid {
+    grid-template-columns: 1fr;
+  }
+  .transmission-grid {
+    grid-template-columns: 1fr;
+  }
+  .study-portrait {
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 820px) {
+  .topbar {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .top-nav {
+    display: none;
+  }
+  .hero-copy-row {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .hero-meta {
+    justify-self: start;
+    text-align: left;
+  }
+  .principles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .wordmark {
+    font-size: 38vw;
+    top: 44%;
+  }
+  .signal-hero {
+    padding: 84px 20px 104px;
+    grid-template-rows: auto minmax(26vh, 1fr) auto;
+  }
+  .signal-hero h1 {
+    font-size: clamp(3.3rem, 15vw, 5.4rem);
+  }
+  .path-labels {
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+  .audio-dock {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: none;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 18px;
+  }
+  .audio-dock-vol {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .audio-dock-meter {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html, body {
+    scroll-behavior: auto;
+  }
+  .signal-path-stage {
+    height: auto;
+  }
+  .signal-path-pin {
+    position: relative;
+    min-height: auto;
+  }
+  .portrait-photo,
+  .topbar,
+  .sound-toggle,
+  .transmission-card,
+  .path-nodes circle {
+    transition: none;
+  }
+}
+
+/* ---- KEEMZ 5.0 Architectural Monograph Polish for /signal ---- */
+.wordmark {
+  top: 56%;
+}
+.stage-depth-shadow {
+  top: 60%;
+  width: min(38vw, 480px);
+  height: min(82vh, 760px);
+}
+.topbar {
+  border-bottom-color: transparent;
+  background: linear-gradient(to bottom, rgba(3, 3, 4, 0.74), rgba(3, 3, 4, 0));
+}
+.sound-toggle,
+.audio-dock,
+.audio-dock-toggle,
+.audio-dock-nav button,
+.transmission-card,
+.transmission-play {
+  border-radius: 0;
+}
+.signal-hero {
+  padding: clamp(86px, 10.5vh, 112px) clamp(20px, 4.2vw, 60px) clamp(28px, 4.4vh, 46px);
+  grid-template-rows: auto 1fr auto;
+}
+.signal-hero .hero-copy {
+  max-width: 340px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(212, 177, 106, 0.42);
+}
+.signal-hero h1 {
+  font-family: var(--bodoni);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.32rem, 1.85vw, 1.72rem);
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+.signal-hero .hero-sub {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 0 0 14px;
+  max-width: 34ch;
+}
+.signal-hero .hero-meta {
+  padding-top: 14px;
+  border-top: 1px solid rgba(242, 237, 227, 0.14);
+}
+.audio-dock {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.audio-dock.is-revealed,
+.audio-dock.is-playing {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+@media (max-width: 700px) {
+  .wordmark {
+    top: 47%;
+    font-size: clamp(5.8rem, 28.8vw, 9.6rem);
+  }
+  .signal-hero h1 {
+    font-size: clamp(1.25rem, 5.2vw, 1.65rem);
+  }
+}
