@@ -1,19 +1,23 @@
 /* ==========================================================================
-   KEEMZ AUDIO LAB — WebGL2 Depth-Mapped Light Particle Portrait Engine
+   KEEMZ AUDIO LAB — WebGL2 Transform-Feedback Depth-Mapped Particle Portrait
    --------------------------------------------------------------------------
-   Constructs KEEMZ's original photograph (/assets/img/keemz-hero.webp) from
-   104,000–128,000 depth-mapped, normal-lit WebGL2 light particles while
-   preserving exact facial identity and 1:1 photographic aspect proportions.
+   Reconstructs KEEMZ's original photograph (/assets/img/keemz-hero.webp) from
+   106,000–138,000 photorealistic, depth-mapped, normal-lit WebGL2 particles
+   while preserving exact facial identity and 1:1 photographic proportions.
 
-   Interactions:
-     · Dynamic particle assembly on load / entry reveal
-     · Natural 3D head tracking following cursor / touch
-     · 3D surface-normal relighting of the particle relief under cursor
-     · Temporary organic cursor/touch hole that swirls and heals smoothly
-     · Click/tap harmonic light ripple across the particle field
-     · Smooth scroll-driven atmospheric transitions
-     · Subtle audio-reactive low-end luminescence breathing
-     · Full prefers-reduced-motion & background-tab performance handling
+   GPU Architecture (WebGL2 GLSL ES 3.00):
+     Pass 1 · Transform Feedback Ping-Pong Spring-Damper Physics
+              Per-particle (dispX, dispY, velX, velY) integrated on GPU:
+              - Continuous cursor/touch particle-hole repulsion + fluid wake
+              - Underdamped Hooke's law elastic recovery (organic rebound)
+              - Click/tap radial pressure impulse
+     Pass 2 · Depth-Mapped Photorealistic Rendering
+              - Staggered cinematic assembly into exact portrait likeness
+              - Depth-based 3D head tracking around anatomical neck pivot
+              - Directional 3D cursor key-light + Blinn-Phong specular relief
+              - Opposite-parallax sync with monumental Bodoni KEEMZ wordmark
+              - Subtle ambient life + low-end Web Audio luminescence
+              - Full prefers-reduced-motion & WebGL fallback support
    ========================================================================== */
 (() => {
   'use strict';
@@ -37,14 +41,152 @@
 
   const MAX_HOLES = 6;
 
+  /* ------------------------------------------------------------------------
+     PASS 1: GPU Transform Feedback Spring-Damper Physics Vertex Shader
+     Integrates real elastic (dispX, dispY, velX, velY) per particle every frame.
+     ------------------------------------------------------------------------ */
+  const PHYSICS_VS = `#version 300 es
+  precision highp float;
+
+  in vec3 aPosition;   // Aspect-locked world XYZ
+  in vec4 aMeta;       // x: seed, y: headWeight, z: detailWeight, w: size
+  in vec4 aState;      // xy: elastic displacement (aspect-scaled space), zw: velocity
+
+  uniform float uDt;
+  uniform float uTime;
+  uniform float uAspect;
+  uniform float uAssemble;
+  uniform float uScroll;
+  uniform vec2 uPointer;
+  uniform vec2 uPointerNDC;
+  uniform vec2 uPointerVel;
+  uniform float uPointerActive;
+  uniform float uPointerDown;
+  uniform vec2 uRipplePos;
+  uniform float uRippleAge;
+
+  out vec4 vState;
+
+  void main() {
+    float seed = aMeta.x;
+    float headWeight = aMeta.y;
+    float detailWeight = aMeta.z;
+
+    vec2 disp = aState.xy;
+    vec2 vel = aState.zw;
+
+    // Mirror exact 3D head-tracked projection to test true cursor proximity
+    float pivotY = 0.62;
+    float trackWeight = mix(0.24, 1.0, headWeight);
+    float yaw = uPointer.x * 0.24 * trackWeight;
+    float pitch = -uPointer.y * 0.13 * trackWeight;
+
+    vec3 p = aPosition;
+    vec3 rel = vec3(p.x, p.y - pivotY, p.z);
+    float cy = cos(yaw), sy = sin(yaw);
+    float cx = cos(pitch), sx = sin(pitch);
+    rel.xz = mat2(cy, -sy, sy, cy) * rel.xz;
+    rel.yz = mat2(cx, -sx, sx, cx) * rel.yz;
+    p = vec3(rel.x, rel.y + pivotY, rel.z);
+
+    // Depth-weighted subtle parallax
+    p.x += uPointer.x * p.z * 0.16;
+    p.y += uPointer.y * p.z * 0.10;
+
+    float fitScale = min(0.90, uAspect * 1.18);
+    float camZ = 3.10;
+    float persp = camZ / max(0.85, camZ - p.z);
+    float yShift = uAspect < 0.85 ? -0.02 : -0.11;
+    vec2 baseNdc = vec2(p.x * fitScale / uAspect, p.y * fitScale) * persp + vec2(0.0, yShift);
+
+    // Work in isotropic aspect-corrected screen space so circular holes stay perfectly round
+    vec2 curIso = vec2(baseNdc.x * uAspect, baseNdc.y) + disp;
+    vec2 ptrIso = vec2(uPointerNDC.x * uAspect, uPointerNDC.y);
+    vec2 ptrVelIso = vec2(uPointerVel.x * uAspect, uPointerVel.y);
+
+    vec2 force = vec2(0.0);
+
+    // 1. Continuous temporary cursor hole (repulsion + organic swirl + fluid wake)
+    float interactMask = uPointerActive * smoothstep(0.45, 0.92, uAssemble) * (1.0 - smoothstep(0.45, 0.85, uScroll));
+    if (interactMask > 0.001) {
+      vec2 delta = curIso - ptrIso;
+      float dist = length(delta);
+      float speed = min(2.4, length(ptrVelIso));
+      float holeRadius = mix(0.165, 0.235, uPointerDown) + speed * 0.032;
+
+      if (dist < holeRadius * 2.15) {
+        vec2 dir = dist > 0.0008
+          ? (delta / dist)
+          : vec2(cos(seed * 6.28318), sin(seed * 6.28318));
+        vec2 tang = vec2(-dir.y, dir.x);
+
+        // Smooth intense inner core repulsion carves a crisp dark aperture revealing KEEMZ behind
+        float inner = 1.0 - smoothstep(0.0, holeRadius, dist);
+        float outer = exp(-(dist * dist) / (holeRadius * holeRadius * 0.82));
+        float repelMag = (inner * 9.5 + outer * 5.2) * (1.0 + uPointerDown * 1.15 + speed * 0.42);
+
+        // Subtle organic vortex curl + cursor velocity wake so flow feels liquid, never rigid
+        float swirlSign = seed > 0.5 ? 1.0 : -1.0;
+        float swirl = sin(uTime * 2.4 + seed * 12.56) * 0.28 * swirlSign;
+        force += (dir * repelMag + tang * repelMag * swirl) * interactMask;
+        force += ptrVelIso * outer * 1.15 * interactMask;
+      }
+    }
+
+    // 2. Click / tap radial elastic pressure wave
+    if (uRippleAge >= 0.0 && uRippleAge < 1.6) {
+      vec2 ripIso = vec2(uRipplePos.x * uAspect, uRipplePos.y);
+      vec2 rDelta = curIso - ripIso;
+      float rDist = length(rDelta);
+      float waveR = uRippleAge * 0.88;
+      float band = exp(-pow((rDist - waveR) / 0.085, 2.0));
+      float decay = pow(1.0 - uRippleAge / 1.6, 1.5);
+      vec2 rDir = rDist > 0.001 ? (rDelta / rDist) : vec2(0.0, 1.0);
+      force += rDir * band * decay * 7.8;
+    }
+
+    // 3. Underdamped Hooke's law spring-damper recovery (fluid elastic snap-back!)
+    //    damping ratio zeta = c / (2 * sqrt(k)) ~= 0.54 -> silky organic rebound without jitter
+    float stiffness = 22.0 + seed * 11.0 + detailWeight * 7.0;
+    float damping = 5.4 + seed * 1.45;
+    vec2 acc = force - stiffness * disp - damping * vel;
+
+    vel += acc * uDt;
+    disp += vel * uDt;
+
+    // Stability clamp prevents blow-up after long background tab sleeps
+    float maxDisp = 0.52;
+    float dLen = length(disp);
+    if (dLen > maxDisp) {
+      disp *= (maxDisp / dLen);
+      vel *= 0.65;
+    }
+    if (dLen < 0.00015 && length(vel) < 0.00015) {
+      disp = vec2(0.0);
+      vel = vec2(0.0);
+    }
+
+    vState = vec4(disp, vel);
+  }
+  `;
+
+  const PHYSICS_FS = `#version 300 es
+  precision lowp float;
+  void main() {}
+  `;
+
+  /* ------------------------------------------------------------------------
+     PASS 2: Photorealistic Depth-Mapped Light Particle Render Shaders
+     ------------------------------------------------------------------------ */
   const VERTEX_SHADER = `#version 300 es
   precision highp float;
 
-  in vec3 aPosition;   // Aspect-locked world XYZ (face-preserved)
-  in vec3 aNormal;     // 3D sculpted + Sobel photo normal
-  in vec3 aColor;      // Preserved photographic warm-cinematic RGB
-  in vec3 aScatter;    // Organic initial assembly scatter vector
+  in vec3 aPosition;   // Aspect-locked world XYZ (exact original face preserved)
+  in vec3 aNormal;     // 3D sculpted + photographic Sobel surface normal
+  in vec3 aColor;      // Faithful photographic RGB from original KEEMZ portrait
+  in vec3 aScatter;    // Cinematic horizontal/depth assembly origin vector
   in vec4 aMeta;       // x: seed, y: headWeight, z: detailWeight, w: size
+  in vec4 aState;      // xy: GPU spring displacement (iso), zw: GPU velocity
 
   uniform float uTime;
   uniform float uPixelRatio;
@@ -56,19 +198,21 @@
   uniform vec2 uPointer;
   uniform vec2 uPointerNDC;
   uniform float uPointerActive;
-  uniform vec4 uHoles[${MAX_HOLES}]; // xy: NDC pos, z: strength [0..1], w: radius
+  uniform vec4 uHoles[${MAX_HOLES}]; // Secondary fallback / trail rim field
   uniform vec2 uRipplePos;
   uniform float uRippleAge;
 
   out vec3 vColor;
   out float vRelight;
+  out float vSpec;
   out float vRimGlow;
   out float vRipple;
   out float vAlpha;
+  out float vDetail;
 
-  float smoothEase(float x) {
+  float easeOutExpo(float x) {
     float t = clamp(x, 0.0, 1.0);
-    return 1.0 - pow(1.0 - t, 3.4);
+    return t >= 1.0 ? 1.0 : 1.0 - pow(2.0, -9.0 * t);
   }
 
   void main() {
@@ -77,133 +221,135 @@
     float detailWeight = aMeta.z;
     float baseSize = aMeta.w;
 
-    // 1. Dynamic staggered assembly (face converges first, coat & smoke settle smoothly)
-    float delay = (1.0 - headWeight) * 0.24 + seed * 0.22;
-    float localAssemble = smoothEase((uAssemble - delay * 0.62) / max(0.32, 1.0 - delay * 0.62));
+    // 1. Staggered cinematic assembly (face locks into focus first, coat & rim settle seamlessly)
+    float delay = (1.0 - headWeight) * 0.20 + seed * 0.22;
+    float localAssemble = easeOutExpo((uAssemble - delay * 0.52) / max(0.36, 1.0 - delay * 0.52));
     float scatterAmt = 1.0 - localAssemble;
 
     vec3 p = aPosition;
     vec3 n = normalize(aNormal);
 
-    // Subtle organic swirl during assembly
-    float swirlAngle = scatterAmt * (1.8 + seed * 1.4) * (seed > 0.5 ? 1.0 : -1.0);
+    // Subtle organic architectural drift during assembly
+    float swirlAngle = scatterAmt * (1.25 + seed * 0.9) * (seed > 0.5 ? 1.0 : -1.0);
     float cs = cos(swirlAngle);
     float ss = sin(swirlAngle);
     vec3 scattered = aScatter;
     scattered.xy = mat2(cs, -ss, ss, cs) * scattered.xy;
     p += scattered * scatterAmt;
 
-    // 2. Smooth scroll-driven atmospheric drift & expansion
+    // 2. Smooth scroll-driven atmospheric dissipation as user enters lower chapters
     float scrollEase = smoothstep(0.0, 1.0, uScroll);
-    float wavePhase = uTime * 0.65 + p.y * 2.8 + seed * 6.2831;
-    p.x += sin(wavePhase) * 0.045 * scrollEase * (1.3 - detailWeight * 0.5);
-    p.y += scrollEase * 0.22 + cos(wavePhase * 0.8) * 0.03 * scrollEase;
-    p.z += (seed - 0.5) * 0.42 * scrollEase;
-    p *= (1.0 + scrollEase * 0.14);
+    float wavePhase = uTime * 0.55 + p.y * 2.4 + seed * 6.2831;
+    p.x += sin(wavePhase) * 0.04 * scrollEase * (1.25 - detailWeight * 0.45);
+    p.y += scrollEase * 0.24 + cos(wavePhase * 0.75) * 0.025 * scrollEase;
+    p.z += (seed - 0.5) * 0.36 * scrollEase;
+    p *= (1.0 + scrollEase * 0.11);
 
-    // 3. Natural head-tracking following cursor around anatomical portrait pivot
-    //    Head turns subtly more than lower torso with smooth neck falloff (zero distortion)
-    float pivotY = 0.58;
-    float trackWeight = mix(0.54, 1.0, headWeight);
-    float yaw = uPointer.x * 0.25 * trackWeight;
+    // 3. Natural depth-based 3D head tracking around anatomical neck pivot
+    float pivotY = 0.62;
+    float trackWeight = mix(0.24, 1.0, headWeight);
+    float yaw = uPointer.x * 0.24 * trackWeight;
     float pitch = -uPointer.y * 0.13 * trackWeight;
 
     vec3 rel = vec3(p.x, p.y - pivotY, p.z);
     float cy = cos(yaw), sy = sin(yaw);
     float cx = cos(pitch), sx = sin(pitch);
 
-    // Rotate position and surface normal consistently
     rel.xz = mat2(cy, -sy, sy, cy) * rel.xz;
     rel.yz = mat2(cx, -sx, sx, cx) * rel.yz;
     p = vec3(rel.x, rel.y + pivotY, rel.z);
 
+    // Depth-proportional parallax makes nose/sunglasses glide subtly ahead of shoulders & wordmark
+    p.x += uPointer.x * p.z * 0.16;
+    p.y += uPointer.y * p.z * 0.10;
+
     n.xz = mat2(cy, -sy, sy, cy) * n.xz;
     n.yz = mat2(cx, -sx, sx, cx) * n.yz;
 
-    // Gentle living breath + audio low-end relief resonance
-    float breath = sin(uTime * 0.85 + seed * 9.0) * 0.005 * (1.0 - detailWeight * 0.4);
-    p.z += breath + uAudioBass * 0.032 * detailWeight;
+    // Subtle living ambient motion (imperceptible breath + delicate atmospheric shimmer)
+    float breath = sin(uTime * 0.72 + p.y * 1.4 + seed * 6.2831) * 0.0038 * (1.0 - detailWeight * 0.55);
+    float microDrift = cos(uTime * 0.48 + seed * 18.0) * 0.0018 * (1.0 - detailWeight * 0.72);
+    p.x += microDrift;
+    p.z += breath + uAudioBass * 0.026 * detailWeight;
 
-    // 4. Exact 1:1 aspect-preserving perspective projection (NEVER stretches or squashes face)
-    float fitScale = min(0.92, uAspect * 1.46);
-    float camZ = 3.25;
-    float persp = camZ / max(0.9, camZ - p.z);
-    vec2 ndc = vec2(p.x * fitScale / uAspect, p.y * fitScale) * persp;
+    // 4. Exact 1:1 aspect-preserving perspective projection (NEVER distorts face)
+    float fitScale = min(0.90, uAspect * 1.18);
+    float camZ = 3.10;
+    float persp = camZ / max(0.85, camZ - p.z);
+    float yShift = uAspect < 0.85 ? -0.02 : -0.11;
+    vec2 ndc = vec2(p.x * fitScale / uAspect, p.y * fitScale) * persp + vec2(0.0, yShift);
 
-    // 5. Organic temporary cursor & touch holes (computed in exact aspect-corrected NDC space)
-    vec2 holeOffset = vec2(0.0);
-    float rimGlow = 0.0;
-    float holeFade = 1.0;
+    // 5. Apply GPU Transform-Feedback elastic displacement + fallback hole compatibility
+    vec2 springDispNdc = vec2(aState.x / uAspect, aState.y);
+    float springAmt = length(aState.xy);
+    float springSpeed = length(aState.zw);
 
+    vec2 holeOffset = springDispNdc;
+    float rimGlow = clamp(springAmt * 4.4 + springSpeed * 0.55, 0.0, 1.35);
+    float holeFade = 1.0 - smoothstep(0.06, 0.24, springAmt) * 0.32;
+
+    // Subtle secondary rim & click ripple resonance
     for (int i = 0; i < ${MAX_HOLES}; i++) {
       vec4 h = uHoles[i];
       if (h.z <= 0.004) continue;
       vec2 delta = (ndc - h.xy) * vec2(uAspect, 1.0);
       float dist = length(delta);
       float rad = max(0.04, h.w);
-      float gauss = exp(-(dist * dist) / (rad * rad));
-      float strength = h.z * gauss;
-
-      vec2 dir = dist > 0.0008 ? (delta / dist) : vec2(cos(seed * 6.2831), sin(seed * 6.2831));
-      // Subtle organic tangential curl as particles part and heal back
-      vec2 tang = vec2(-dir.y, dir.x);
-      float curl = sin(uTime * 3.2 + seed * 12.0) * 0.24;
-      vec2 push = (dir + tang * curl) * strength * (0.15 + 0.06 * seed);
-      holeOffset += vec2(push.x / uAspect, push.y);
-
-      // Luminous golden rim around the healing void
-      float ring = exp(-pow((dist - rad * 1.05) / (rad * 0.52), 2.0));
-      rimGlow += ring * h.z * 0.42;
-      holeFade *= (1.0 - strength * 0.68);
+      float ring = exp(-pow((dist - rad * 1.02) / (rad * 0.48), 2.0));
+      rimGlow += ring * h.z * 0.24;
     }
 
-    // Expanding concentric harmonic ripple on click / tap
     float ripple = 0.0;
-    if (uRippleAge >= 0.0 && uRippleAge < 2.2) {
+    if (uRippleAge >= 0.0 && uRippleAge < 1.8) {
       vec2 rDelta = (ndc - uRipplePos) * vec2(uAspect, 1.0);
       float rDist = length(rDelta);
-      float waveRadius = uRippleAge * 0.72;
-      float band = 1.0 - smoothstep(0.0, 0.13, abs(rDist - waveRadius));
-      float decay = pow(1.0 - uRippleAge / 2.2, 1.4);
+      float waveRadius = uRippleAge * 0.88;
+      float band = 1.0 - smoothstep(0.0, 0.10, abs(rDist - waveRadius));
+      float decay = pow(1.0 - uRippleAge / 1.8, 1.45);
       ripple = band * decay;
-      vec2 rDir = rDist > 0.001 ? (rDelta / rDist) : vec2(0.0, 1.0);
-      holeOffset += vec2(rDir.x / uAspect, rDir.y) * ripple * 0.022;
     }
 
     vec2 finalNDC = ndc + holeOffset;
 
-    // 6. Real 3D cursor relief relighting (key light positioned at cursor in front of portrait)
+    // 6. Real 3D cursor studio illumination (warm directional key light + Blinn-Phong specular)
     vec2 lightDelta = (finalNDC - uPointerNDC) * vec2(uAspect, 1.0);
     float lightDist = length(lightDelta);
-    float spotFalloff = exp(-(lightDist * lightDist) * 4.8) * uPointerActive;
+    float spotFalloff = exp(-(lightDist * lightDist) * 3.8) * uPointerActive;
 
     vec3 lightDir = normalize(vec3(
-      (uPointerNDC.x - finalNDC.x) * uAspect * 1.4,
-      (uPointerNDC.y - finalNDC.y) * 1.4,
-      0.68
+      (uPointerNDC.x - finalNDC.x) * uAspect * 1.55,
+      (uPointerNDC.y - finalNDC.y) * 1.55,
+      0.62
     ));
     vec3 viewDir = vec3(0.0, 0.0, 1.0);
     vec3 halfVec = normalize(lightDir + viewDir);
     float ndotl = max(dot(n, lightDir), 0.0);
-    float spec = pow(max(dot(n, halfVec), 0.0), 18.0);
-    float relight = spotFalloff * (0.45 + ndotl * 1.25 + spec * 1.45);
+    float spec = pow(max(dot(n, halfVec), 0.0), 24.0) * spotFalloff;
+
+    // Fixed subtle overhead studio rim light so portrait feels sculpted even before cursor enters
+    vec3 keyStudioDir = normalize(vec3(0.28, 0.55, 0.78));
+    float baseSculpt = 0.84 + max(dot(n, keyStudioDir), 0.0) * 0.24;
+    float relight = spotFalloff * (0.34 + ndotl * 1.05);
 
     gl_Position = vec4(finalNDC, clamp(-p.z * 0.1, -0.95, 0.95), 1.0);
 
-    // Crisp micro-point sizing with slight bloom on relit / rim particles
-    float audioLift = 1.0 + uAudioBass * 0.22;
-    float sizePx = baseSize * (0.86 + localAssemble * 0.2 + relight * 0.22 + rimGlow * 0.35 + ripple * 0.28) * audioLift;
-    gl_PointSize = clamp(sizePx * uPixelRatio, 1.0, 5.2);
+    // Tight, refined photographic point sizing (crisp facial fidelity, velvety opaque coat coverage)
+    float audioLift = 1.0 + uAudioBass * 0.14;
+    float sizePx = baseSize * (0.94 + localAssemble * 0.12 + relight * 0.14 + rimGlow * 0.18 + ripple * 0.20) * audioLift;
+    gl_PointSize = clamp(sizePx * uPixelRatio, 1.0, 5.4);
 
-    vColor = aColor;
+    vColor = aColor * baseSculpt;
     vRelight = relight;
-    vRimGlow = min(rimGlow, 1.4);
+    vSpec = spec;
+    vRimGlow = min(rimGlow, 1.25);
     vRipple = ripple;
+    vDetail = detailWeight;
 
-    // Dim smoothly as user scrolls deeper so editorial content stays sharp
-    float scrollDim = mix(1.0, 0.34, scrollEase);
-    float assembleAlpha = mix(0.28, 1.0, localAssemble);
-    vAlpha = clamp((0.52 + detailWeight * 0.42 + uAudioEnergy * 0.16) * assembleAlpha * scrollDim * holeFade, 0.08, 1.0);
+    // High opaque figure presence so KEEMZ cleanly overlaps & occludes the giant Bodoni wordmark
+    float scrollDim = mix(1.0, 0.24, scrollEase);
+    float assembleAlpha = mix(0.24, 1.0, localAssemble);
+    float baseAlpha = detailWeight < 0.25 ? 0.30 : mix(0.97, 1.0, detailWeight);
+    vAlpha = clamp((baseAlpha + uAudioEnergy * 0.04) * assembleAlpha * scrollDim * holeFade, 0.05, 1.0);
   }
   `;
 
@@ -212,9 +358,11 @@
 
   in vec3 vColor;
   in float vRelight;
+  in float vSpec;
   in float vRimGlow;
   in float vRipple;
   in float vAlpha;
+  in float vDetail;
 
   out vec4 outColor;
 
@@ -223,21 +371,22 @@
     float r = length(uv);
     if (r > 0.5) discard;
 
-    // Crisp luminous core with silky Gaussian halo
-    float core = 1.0 - smoothstep(0.08, 0.5, r);
-    float halo = exp(-r * r * 11.0);
-    float shape = mix(core, halo, 0.45);
+    // Solid photographic micro-core with silky anti-aliased edge so coat solidly occludes wordmark
+    float solidDisc = 1.0 - smoothstep(0.32, 0.50, r);
+    float softGlow = exp(-r * r * 9.5);
+    float shape = mix(softGlow, solidDisc, vDetail < 0.25 ? 0.18 : 0.90);
 
-    // Warm studio champagne-gold key light relighting + ivory specular highlight
-    vec3 warmLight = vec3(0.96, 0.80, 0.48);
-    vec3 ivorySpec = vec3(1.0, 0.96, 0.88);
+    // Controlled studio light palette: warm champagne-ivory key + crisp silver-ivory specular
+    vec3 studioKey = vec3(0.95, 0.85, 0.66);
+    vec3 silverSpec = vec3(1.0, 0.97, 0.91);
 
-    vec3 col = vColor * (0.94 + vRelight * 0.85);
-    col += warmLight * (vRelight * 0.28 + vRimGlow * 0.36);
-    col += ivorySpec * (vRipple * 0.36 + max(0.0, vRelight - 0.85) * 0.26);
+    // Dark shadows stay richly dark until directly kissed by cursor light or hole rim
+    vec3 col = vColor * (1.0 + vRelight * 0.92);
+    col += studioKey * (vRelight * 0.14 + vRimGlow * 0.19);
+    col += silverSpec * (vSpec * 0.52 + vRipple * 0.26);
     col = min(col, vec3(1.0));
 
-    float alpha = shape * vAlpha * clamp(0.76 + vRelight * 0.22 + vRimGlow * 0.22 + vRipple * 0.28, 0.0, 1.0);
+    float alpha = shape * vAlpha;
     outColor = vec4(col * alpha, alpha);
   }
   `;
@@ -254,14 +403,31 @@
     return sh;
   }
 
-  let program;
+  let physicsProgram = null;
+  let renderProgram = null;
+  let useTransformFeedback = false;
+
   try {
-    program = gl.createProgram();
-    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERTEX_SHADER));
-    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(gl.getProgramInfoLog(program) || 'Program link error');
+    renderProgram = gl.createProgram();
+    gl.attachShader(renderProgram, compileShader(gl.VERTEX_SHADER, VERTEX_SHADER));
+    gl.attachShader(renderProgram, compileShader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    gl.linkProgram(renderProgram);
+    if (!gl.getProgramParameter(renderProgram, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(renderProgram) || 'Render program link error');
+    }
+
+    if (typeof gl.createTransformFeedback === 'function') {
+      physicsProgram = gl.createProgram();
+      gl.attachShader(physicsProgram, compileShader(gl.VERTEX_SHADER, PHYSICS_VS));
+      gl.attachShader(physicsProgram, compileShader(gl.FRAGMENT_SHADER, PHYSICS_FS));
+      gl.transformFeedbackVaryings(physicsProgram, ['vState'], gl.SEPARATE_ATTRIBS);
+      gl.linkProgram(physicsProgram);
+      if (gl.getProgramParameter(physicsProgram, gl.LINK_STATUS)) {
+        useTransformFeedback = true;
+      } else {
+        console.warn('[KEEMZ WebGL2] Transform Feedback link fallback:', gl.getProgramInfoLog(physicsProgram));
+        physicsProgram = null;
+      }
     }
   } catch (err) {
     console.error('[KEEMZ WebGL2]', err);
@@ -270,45 +436,105 @@
     return;
   }
 
-  // Soft anatomical figure mask & head zone matching keemz-hero.webp (1000x563)
-  function figureMask(u, v) {
-    // Head + hair ellipse
-    const hx = (u - 0.492) / 0.062;
-    const hy = (v - 0.238) / 0.125;
-    const headD = Math.sqrt(hx * hx + hy * hy);
-    const headMask = Math.max(0, Math.min(1, (1.28 - headD) / 0.38));
+  /* ------------------------------------------------------------------------
+     Pixel-accurate anatomical silhouette & depth map for keemz-hero.webp (1000x563)
+     Derived directly from source photograph measurements — preserves KEEMZ's
+     exact face, hair, sunglasses, neck chains, shoulders, and tailored coat
+     while cleanly excluding the concrete wall & cast shadow behind him.
+     ------------------------------------------------------------------------ */
+  function lerp(a, b, t) {
+    return a + (b - a) * Math.max(0, Math.min(1, t));
+  }
 
-    // Neck + upper chest bridge
-    const nx = (u - 0.495) / 0.068;
-    const ny = (v - 0.365) / 0.085;
-    const neckD = Math.sqrt(nx * nx + ny * ny);
-    const neckMask = Math.max(0, Math.min(1, (1.2 - neckD) / 0.35));
+  function coatBoundsAtV(v) {
+    // Tightly measured piecewise silhouette edges of KEEMZ's shoulders & tailored overcoat
+    let uLeft;
+    if (v < 0.39) uLeft = lerp(0.430, 0.392, (v - 0.34) / 0.05);
+    else if (v < 0.56) uLeft = lerp(0.392, 0.378, (v - 0.39) / 0.17);
+    else if (v < 0.74) uLeft = lerp(0.378, 0.394, (v - 0.56) / 0.18);
+    else uLeft = lerp(0.394, 0.412, (v - 0.74) / 0.26);
 
-    // Tailored shoulders + overcoat silhouette
-    const torsoHalfW = v < 0.44
-      ? 0.08 + Math.max(0, (v - 0.31) / 0.13) * 0.072
-      : 0.152 - Math.max(0, (v - 0.56) * 0.055);
-    const tx = Math.abs(u - 0.498) / Math.max(0.05, torsoHalfW);
-    const torsoV = v >= 0.31 && v <= 0.995 ? 1 : 0;
-    const torsoMask = torsoV * Math.max(0, Math.min(1, (1.16 - tx) / 0.28));
+    let uRight;
+    if (v < 0.39) uRight = lerp(0.564, 0.602, (v - 0.34) / 0.05);
+    else if (v < 0.58) uRight = lerp(0.602, 0.622, (v - 0.39) / 0.19);
+    else if (v < 0.76) uRight = lerp(0.622, 0.600, (v - 0.58) / 0.18);
+    else uRight = lerp(0.600, 0.582, (v - 0.76) / 0.24);
 
-    return Math.max(headMask, neckMask, torsoMask);
+    return { uLeft, uRight };
+  }
+
+  function isConcreteWallPixel(px) {
+    if (!px) return false;
+    const chroma = Math.max(px.r, px.g, px.b) - Math.min(px.r, px.g, px.b);
+    const warm = px.r - px.b;
+    // The concrete studio wall is neutral cool-beige grey (low chroma, medium-bright luma),
+    // while KEEMZ's hair/sunglasses/coat are dark (<0.23) and sunlit skin is distinctly warm.
+    return px.lum > 0.23 && chroma < 0.115 && warm < 0.095;
+  }
+
+  function figureMask(u, v, px) {
+    // 1. Head + curly hair silhouette (tightened to exclude wall behind left cheek/ear)
+    const hx = (u - 0.491) / 0.041;
+    const hy = (v - 0.236) / 0.106;
+    const headD = Math.hypot(hx, hy);
+    let headMask = Math.max(0, Math.min(1, (1.06 - headD) / 0.18));
+
+    // Hard-strip bright neutral concrete wall pixels anywhere along the head perimeter
+    if (headMask > 0 && px) {
+      if (isConcreteWallPixel(px) && headD > 0.62) {
+        headMask = 0;
+      } else if (headD > 0.80 && px.lum > 0.30 && (px.r - px.b) < 0.11) {
+        headMask *= 0.15;
+      }
+    }
+
+    // 2. Neck + open collar bridge
+    const nx = (u - 0.495) / 0.042;
+    const ny = (v - 0.352) / 0.058;
+    const neckD = Math.hypot(nx, ny);
+    let neckMask = Math.max(0, Math.min(1, (1.08 - neckD) / 0.22));
+    if (neckMask > 0 && neckD > 0.65 && isConcreteWallPixel(px)) {
+      neckMask = 0;
+    }
+
+    // 3. Tailored shoulders & overcoat body
+    let coatMask = 0;
+    if (v >= 0.335 && v <= 0.996) {
+      const { uLeft, uRight } = coatBoundsAtV(v);
+      const pad = 0.011;
+      const leftEdge = Math.max(0, Math.min(1, (u - (uLeft - pad)) / (pad * 1.45)));
+      const rightEdge = Math.max(0, Math.min(1, ((uRight + pad) - u) / (pad * 1.45)));
+      const topShoulder = Math.max(0, Math.min(1, (v - 0.335) / 0.040));
+      const shoulderCorner = v < 0.415
+        ? Math.max(0, Math.min(1, 1.0 - Math.max(0, Math.abs(u - 0.498) - (0.070 + (v - 0.335) * 0.50)) / 0.028))
+        : 1.0;
+      coatMask = leftEdge * rightEdge * topShoulder * shoulderCorner;
+
+      // Strip any concrete wall pixels leaking along the outer coat rim (especially lower-right)
+      if (coatMask > 0 && px) {
+        const edgeDist = Math.min(u - uLeft, uRight - u);
+        if (isConcreteWallPixel(px) && edgeDist < 0.028) {
+          coatMask = 0;
+        }
+      }
+    }
+
+    return Math.max(headMask, neckMask, coatMask);
   }
 
   function faceZoneWeight(u, v) {
-    const dx = (u - 0.492) / 0.068;
-    const dy = (v - 0.255) / 0.125;
-    const d = Math.sqrt(dx * dx + dy * dy);
-    return Math.exp(-d * d * 1.45);
+    const dx = (u - 0.490) / 0.056;
+    const dy = (v - 0.252) / 0.118;
+    const d = Math.hypot(dx, dy);
+    return Math.exp(-d * d * 1.55);
   }
 
   function smoothHeadTrackWeight(v) {
-    // 1.0 across head/neck (v <= 0.34), smoothly blends to 0.0 across chest/coat
-    const t = Math.max(0, Math.min(1, (0.50 - v) / 0.18));
+    // 1.0 across full head & neck (v <= 0.33), cubic blend smoothly into shoulders (0.33..0.54)
+    const t = Math.max(0, Math.min(1, (0.54 - v) / 0.21));
     return t * t * (3 - 2 * t);
   }
 
-  // Deterministic PRNG for consistent, repeatable high-craft particle distribution
   let prngState = 0x4b45454d;
   function rand() {
     prngState = (prngState * 1664525 + 1013904223) >>> 0;
@@ -333,7 +559,6 @@
       ctx.drawImage(portraitImage, 0, 0);
       const rgba = ctx.getImageData(0, 0, imgW, imgH).data;
 
-      // Precompute luminance grid for fast Sobel gradient & surface-normal computation
       const lumGrid = new Float32Array(imgW * imgH);
       for (let i = 0, p = 0; i < lumGrid.length; i++, p += 4) {
         lumGrid[i] = (0.2126 * rgba[p] + 0.7152 * rgba[p + 1] + 0.0722 * rgba[p + 2]) / 255;
@@ -349,7 +574,6 @@
         const b = rgba[k + 2] / 255;
         const lum = lumGrid[idx];
 
-        // 3x3 Sobel gradient for edge importance & photo micro-normals
         const gx =
           -lumGrid[idx - imgW - 1] + lumGrid[idx - imgW + 1]
           - 2 * lumGrid[idx - 1] + 2 * lumGrid[idx + 1]
@@ -357,12 +581,12 @@
         const gy =
           -lumGrid[idx - imgW - 1] - 2 * lumGrid[idx - imgW] - lumGrid[idx - imgW + 1]
           + lumGrid[idx + imgW - 1] + 2 * lumGrid[idx + imgW] + lumGrid[idx + imgW + 1];
-        const edge = Math.min(1, Math.hypot(gx, gy) * 0.9);
+        const edge = Math.min(1, Math.hypot(gx, gy) * 0.85);
         return { r, g, b, lum, gx, gy, edge };
       }
 
       const isCompact = Math.min(window.innerWidth, window.innerHeight) < 640;
-      const COUNT = isCompact ? 104000 : 128000;
+      const COUNT = isCompact ? 106000 : 138000;
 
       const positions = new Float32Array(COUNT * 3);
       const normals = new Float32Array(COUNT * 3);
@@ -370,77 +594,87 @@
       const scatters = new Float32Array(COUNT * 3);
       const metas = new Float32Array(COUNT * 4);
 
-      const SCALE = 2.18;
-      const U_CENTER = 0.496;
-      const V_CENTER = 0.535;
+      // Monumental framing: portrait sits cleanly below nav bar and solidly overlaps giant Bodoni KEEMZ
+      const SCALE = 2.12;
+      const U_CENTER = 0.495;
+      const V_CENTER = 0.510;
 
-      const atmoTarget = Math.floor(COUNT * 0.10);
-      const torsoTarget = Math.floor(COUNT * 0.56);
       let made = 0;
 
-      function writeParticle(u, v, px, detailBoost, isAtmosphere) {
+      function writeParticle(u, v, px, detailWeight, isAtmosphere, customSize) {
+        if (made >= COUNT) return;
         const wx = (u - U_CENTER) * imgAspect * SCALE;
         const wy = (V_CENTER - v) * SCALE;
 
-        // Anatomically coherent depth relief (keeps head & sunglasses properly forward!)
-        const hx = (u - 0.492) / 0.058;
-        const hy = (v - 0.245) / 0.115;
-        const headRelief = Math.exp(-(hx * hx + hy * hy) * 1.15) * 0.26;
+        // Anatomically faithful 3D depth relief:
+        // Nose/sunglasses closest (+0.40) -> face/neck/chains (+0.28) -> chest/lapels (+0.18) -> shoulders (+0.08)
+        const hx = (u - 0.490) / 0.048;
+        const hy = (v - 0.244) / 0.105;
+        const headRelief = Math.exp(-(hx * hx + hy * hy) * 1.15) * 0.30;
 
-        const tx = (u - 0.498) / 0.145;
-        const ty = (v - 0.65) / 0.38;
-        const torsoRelief = Math.exp(-(tx * tx * 0.85 + ty * ty * 0.5)) * 0.17;
+        // Subtle forward bridge for sunglasses & nose
+        const nx0 = (u - 0.490) / 0.032;
+        const ny0 = (v - 0.258) / 0.038;
+        const glassRelief = Math.exp(-(nx0 * nx0 + ny0 * ny0) * 1.6) * 0.09;
+
+        const tx = (u - 0.498) / 0.135;
+        const ty = (v - 0.64) / 0.36;
+        const torsoRelief = Math.exp(-(tx * tx * 0.92 + ty * ty * 0.55)) * 0.20;
 
         const baseDepth = isAtmosphere
-          ? -0.18 + (px.lum - 0.35) * 0.14 + (rand() - 0.5) * 0.16
-          : (headRelief + torsoRelief - 0.06) + (px.lum - 0.32) * 0.14 + px.edge * 0.045 + (rand() - 0.5) * 0.014;
+          ? -0.20 + (px.lum - 0.35) * 0.12 + (rand() - 0.5) * 0.14
+          : (headRelief + glassRelief + torsoRelief - 0.04) + (px.lum - 0.26) * 0.09 + px.edge * 0.035 + (rand() - 0.5) * 0.008;
 
-        // Combine analytical anatomical normal with photographic Sobel gradient
-        let nx = isAtmosphere ? (rand() - 0.5) * 0.3 : (hx * headRelief * 1.8 + tx * torsoRelief * 1.1) - px.gx * 0.55;
-        let ny = isAtmosphere ? (rand() - 0.5) * 0.3 : -(hy * headRelief * 1.2 + ty * torsoRelief * 0.5) + px.gy * 0.55;
-        let nz = 0.82;
+        // 3D normal combining anatomical relief slope with Sobel photo micro-relief
+        let nx = isAtmosphere
+          ? (rand() - 0.5) * 0.25
+          : (hx * headRelief * 1.85 + tx * torsoRelief * 1.15) - px.gx * 0.62;
+        let ny = isAtmosphere
+          ? (rand() - 0.5) * 0.25
+          : -(hy * headRelief * 1.25 + ty * torsoRelief * 0.45) + px.gy * 0.62;
+        let nz = 0.84;
         const nLen = Math.hypot(nx, ny, nz) || 1;
         nx /= nLen;
         ny /= nLen;
         nz /= nLen;
 
-        // Preserve KEEMZ's original photographic palette with subtle luxury dark-cinema grading
-        // Warm ivory highlights on skin/chains, deep espresso-burgundy coat tones, silver-warm smoke
-        const lift = isAtmosphere ? 0.18 : 0.24;
-        const gamma = 0.84;
-        let cr = Math.min(1, Math.pow(Math.max(0.02, px.r), gamma) * 0.94 + lift * px.lum * 0.35);
-        let cg = Math.min(1, Math.pow(Math.max(0.02, px.g), gamma) * 0.90 + lift * px.lum * 0.30);
-        let cb = Math.min(1, Math.pow(Math.max(0.02, px.b), gamma) * 0.86 + lift * px.lum * 0.24);
+        // Faithful photographic dark-cinema grading (ZERO washed-out beige snow!)
+        // Deep velvet coat tones & black sunglasses stay genuinely dark & authoritative,
+        // while warm skin highlights & gold chains preserve natural photographic luminescence.
+        let cr, cg, cb;
+        if (isAtmosphere) {
+          const vTone = Math.min(0.65, px.lum * 0.72 + 0.08);
+          cr = vTone * 0.96;
+          cg = vTone * 0.90;
+          cb = vTone * 0.80;
+        } else {
+          // Gentle S-curve contrast preserves deep darks while keeping facial planes luminous
+          const tone = c => {
+            const clamped = Math.max(0, Math.min(1, c));
+            const lifted = Math.pow(clamped, 0.92);
+            return Math.min(1, lifted * 1.06 + (px.edge * 0.055));
+          };
+          cr = tone(px.r * 1.03);
+          cg = tone(px.g * 0.99);
+          cb = tone(px.b * 0.94);
 
-        // Preserve silhouette contour clarity on dark sunglasses & coat edges without washing them out
-        const minLuma = isAtmosphere ? 0.14 : (0.24 + px.edge * 0.38);
-        const curLuma = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
-        if (curLuma < minLuma) {
-          const boost = minLuma - curLuma;
-          cr = Math.min(1, cr + boost * 1.04);
-          cg = Math.min(1, cg + boost * 0.98);
-          cb = Math.min(1, cb + boost * 0.90);
+          // Tiny minimum tonal floor purely so coat silhouettes stay visible against pure #040405 black
+          const floor = 0.048 + px.edge * 0.075;
+          cr = Math.max(floor * 1.18, cr);
+          cg = Math.max(floor * 0.92, cg);
+          cb = Math.max(floor * 0.86, cb);
         }
 
-        // Subtle champagne-white micro-glints on bright specular edges
-        if (!isAtmosphere && px.edge > 0.38 && rand() > 0.84) {
-          cr = Math.min(1, cr + 0.2);
-          cg = Math.min(1, cg + 0.18);
-          cb = Math.min(1, cb + 0.12);
-        }
-
-        // Coherent radial/frequency scatter vector for dynamic assembly animation
-        const angle = Math.atan2(wy, wx) + (rand() - 0.5) * 1.1;
-        const spread = (0.45 + rand() * 1.55) * (isAtmosphere ? 1.4 : 1.0);
-        const sx = Math.cos(angle) * spread;
-        const sy = Math.sin(angle) * spread * 0.82 + (rand() - 0.5) * 0.35;
-        const sz = (rand() - 0.5) * 1.4;
+        // Architectural horizontal/depth frequency strata scatter for assembly
+        const angle = Math.atan2(wy, wx) + (rand() - 0.5) * 0.75;
+        const spread = (0.38 + rand() * 1.25) * (isAtmosphere ? 1.5 : 1.0);
+        const sx = Math.cos(angle) * spread * 1.18;
+        const sy = Math.sin(angle) * spread * 0.64 + (rand() - 0.5) * 0.24;
+        const sz = (rand() - 0.5) * 1.55;
 
         const seed = rand();
         const headTrack = smoothHeadTrackWeight(v);
-        const size = isAtmosphere
-          ? 0.85 + seed * 1.1
-          : 0.95 + (1.0 - detailBoost * 0.25) * seed * 1.15 + px.edge * 0.35;
+        const size = customSize || (isAtmosphere ? 0.9 + seed * 1.0 : 1.55 + seed * 0.65);
 
         const i3 = made * 3;
         const i4 = made * 4;
@@ -462,118 +696,215 @@
 
         metas[i4] = seed;
         metas[i4 + 1] = headTrack;
-        metas[i4 + 2] = detailBoost;
+        metas[i4 + 2] = detailWeight;
         metas[i4 + 3] = size;
 
         made++;
       }
 
-      // Tier 1 (drawn first / back layer): Subtle Studio Smoke & Atmospheric Halo from original backdrop
+      // ----------------------------------------------------------------------
+      // TIER 1 (back layer ~6%): Delicate atmospheric depth dust around backlit rim
+      // ----------------------------------------------------------------------
+      const atmoTarget = Math.floor(COUNT * 0.06);
       let guard = 0;
-      while (made < atmoTarget && guard++ < atmoTarget * 22) {
-        const u = 0.14 + rand() * 0.72;
-        const v = 0.06 + rand() * 0.92;
+      while (made < atmoTarget && guard++ < atmoTarget * 28) {
+        const u = 0.24 + rand() * 0.52;
+        const v = 0.07 + rand() * 0.90;
         const px = samplePixel(u, v);
-        const dx = (u - 0.5) / 0.36;
-        const dy = (v - 0.52) / 0.46;
-        const radial = Math.exp(-(dx * dx + dy * dy) * 0.9);
-        if (rand() > Math.min(1, px.lum * radial * 0.92)) continue;
-
-        writeParticle(u, v, px, 0.18, true);
+        const dx = (u - 0.495) / 0.24;
+        const dy = (v - 0.50) / 0.44;
+        const radial = Math.exp(-(dx * dx + dy * dy) * 1.45);
+        if (rand() > Math.min(1, px.lum * radial * 0.78)) continue;
+        writeParticle(u, v, px, 0.14, true, 0.85 + rand() * 0.95);
       }
 
-      // Tier 2 (drawn second / midground): Full Shoulders, Overcoat, Lapels, Arms & Silhouette
-      guard = 0;
-      while (made < torsoTarget && guard++ < (torsoTarget - atmoTarget) * 24) {
-        const u = 0.31 + rand() * 0.38;
-        const v = 0.26 + rand() * 0.73;
-        const mask = figureMask(u, v);
-        if (mask < 0.05 || rand() > mask) continue;
+      // ----------------------------------------------------------------------
+      // TIER 2 (midground ~64%): Dense Jittered Photographic Grid over Full Figure
+      // Guarantees uniform, rich photorealistic coat & shoulder coverage with ZERO snow!
+      // ----------------------------------------------------------------------
+      const bodyStep = isCompact ? 1.12 : 0.98; // sub-pixel grid step in 1000x563 photo space
+      const bodyTarget = Math.floor(COUNT * 0.70);
+      const uStartPx = 362;
+      const uEndPx = 640;
+      const vStartPx = 70;
+      const vEndPx = 561;
 
-        const tu = (u - 0.5) / 0.19;
-        const tv = (v - 0.62) / 0.37;
-        const torsoFeather = Math.max(0, 1.0 - Math.pow(tu * tu + tv * tv, 1.5));
-        if (torsoFeather <= 0.02) continue;
+      for (let py = vStartPx; py < vEndPx && made < bodyTarget; py += bodyStep) {
+        for (let pxCoord = uStartPx; pxCoord < uEndPx && made < bodyTarget; pxCoord += bodyStep) {
+          const u = (pxCoord + (rand() - 0.5) * bodyStep * 0.85) / imgW;
+          const v = (py + (rand() - 0.5) * bodyStep * 0.85) / imgH;
+          const px = samplePixel(u, v);
+          const mask = figureMask(u, v, px);
+          if (mask < 0.18 || (mask < 0.92 && rand() > mask)) continue;
 
-        const px = samplePixel(u, v);
-        const acceptProb = (0.34 + px.lum * 0.56 + px.edge * 0.62) * (0.35 + torsoFeather * 0.65);
-        if (rand() > Math.min(1, acceptProb)) continue;
+          // Slightly feather the very bottom 5% coat hem so it melts into the dark room cleanly
+          const bottomFade = v > 0.94 ? Math.max(0, (0.996 - v) / 0.056) : 1.0;
+          if (bottomFade < 1 && rand() > bottomFade) continue;
 
-        writeParticle(u, v, px, 0.45 + px.edge * 0.35, false);
-      }
-
-      // Tier 3 (drawn last / foreground): High-detail Face, Hair, Sunglasses, Neck & Chains
-      guard = 0;
-      while (made < COUNT && guard++ < (COUNT - torsoTarget) * 28) {
-        const u = 0.385 + rand() * 0.23;
-        const v = 0.095 + rand() * 0.42;
-        const mask = figureMask(u, v);
-        if (mask < 0.08 || rand() > mask) continue;
-
-        // Smooth elliptical feathering eliminates any rectangular sampling boundary across chest/shoulders
-        const fu = (u - 0.5) / 0.115;
-        const fv = (v - 0.305) / 0.21;
-        const faceEllipse = Math.max(0, 1.0 - Math.pow(fu * fu + fv * fv, 1.35));
-        if (faceEllipse <= 0.02) continue;
-
-        const px = samplePixel(u, v);
-        const fz = faceZoneWeight(u, v);
-        // Retain both highlights AND dark sunglasses/hair/beard contours via edge + face zone priority
-        const acceptProb = (0.36 + px.lum * 0.48 + px.edge * 0.65 + fz * 0.28) * faceEllipse;
-        if (rand() > Math.min(1, acceptProb)) continue;
-
-        writeParticle(u, v, px, Math.min(1, 0.65 + fz * 0.35), false);
-      }
-
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-
-      function bindAttribute(name, data, size) {
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-        const location = gl.getAttribLocation(program, name);
-        if (location >= 0) {
-          gl.enableVertexAttribArray(location);
-          gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+          const fz = faceZoneWeight(u, v);
+          // Velvety opaque coat coverage (3.1px) tapers to razor-fine facial detail (1.6px)
+          const ptSize = isCompact
+            ? (2.25 + rand() * 0.50 - fz * 0.65)
+            : (3.05 + rand() * 0.62 - fz * 1.25);
+          writeParticle(u, v, px, Math.min(0.86, 0.54 + px.edge * 0.22 + fz * 0.18), false, ptSize);
         }
       }
 
-      bindAttribute('aPosition', positions, 3);
-      bindAttribute('aNormal', normals, 3);
-      bindAttribute('aColor', colors, 3);
-      bindAttribute('aScatter', scatters, 3);
-      bindAttribute('aMeta', metas, 4);
+      // ----------------------------------------------------------------------
+      // TIER 3 (foreground ~30%): Ultra-High-Resolution Supersampled Face, Sunglasses,
+      // Hair, Beard, Neck & Gold Chains Grid — Razor-Sharp Identity Preservation!
+      // ----------------------------------------------------------------------
+      const faceStep = isCompact ? 0.62 : 0.52;
+      const fUStart = 436;
+      const fUEnd = 548;
+      const fVStart = 70;
+      const fVEnd = 266;
+
+      for (let py = fVStart; py < fVEnd && made < COUNT; py += faceStep) {
+        for (let pxCoord = fUStart; pxCoord < fUEnd && made < COUNT; pxCoord += faceStep) {
+          const u = (pxCoord + (rand() - 0.5) * faceStep * 0.82) / imgW;
+          const v = (py + (rand() - 0.5) * faceStep * 0.82) / imgH;
+          const px = samplePixel(u, v);
+          const mask = figureMask(u, v, px);
+          if (mask < 0.22 || (mask < 0.95 && rand() > mask)) continue;
+
+          // Smooth elliptical blend at lower neck/chest transition so there is never a hard seam
+          const feU = (u - 0.492) / 0.058;
+          const feV = (v - 0.285) / 0.185;
+          const ellipse = Math.max(0, 1.0 - Math.pow(feU * feU + feV * feV, 1.6));
+          if (ellipse <= 0.02 || (ellipse < 0.85 && rand() > ellipse)) continue;
+
+          const fz = faceZoneWeight(u, v);
+          const ptSize = 1.25 + rand() * 0.52 + px.edge * 0.22;
+          writeParticle(u, v, px, Math.min(1.0, 0.78 + fz * 0.22), false, ptSize);
+        }
+      }
+
+      // Top up any remaining slots up to exact COUNT with edge-weighted portrait micro-detail
+      guard = 0;
+      while (made < COUNT && guard++ < (COUNT - made + 2000) * 40) {
+        const u = 0.378 + rand() * 0.244;
+        const v = 0.132 + rand() * 0.84;
+        const px = samplePixel(u, v);
+        const mask = figureMask(u, v, px);
+        if (mask < 0.38 || rand() > mask) continue;
+        const accept = 0.32 + px.edge * 0.68 + faceZoneWeight(u, v) * 0.38;
+        if (rand() > Math.min(1, accept)) continue;
+        writeParticle(u, v, px, 0.74, false, 1.35 + rand() * 0.55);
+      }
+
+      // Static attribute GPU buffers
+      function createStaticBuffer(data) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        return buf;
+      }
+
+      const bufPosition = createStaticBuffer(positions);
+      const bufNormal = createStaticBuffer(normals);
+      const bufColor = createStaticBuffer(colors);
+      const bufScatter = createStaticBuffer(scatters);
+      const bufMeta = createStaticBuffer(metas);
+
+      // Ping-pong dynamic physics buffers (dispX, dispY, velX, velY)
+      const zeroState = new Float32Array(COUNT * 4);
+      const stateBuffers = [gl.createBuffer(), gl.createBuffer()];
+      for (const sb of stateBuffers) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, sb);
+        gl.bufferData(gl.ARRAY_BUFFER, zeroState, gl.DYNAMIC_COPY);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+      function bindAttr(prog, buf, name, size) {
+        const loc = gl.getAttribLocation(prog, name);
+        if (loc >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+        }
+      }
+
+      // Build paired Render VAOs & Physics VAOs for ping-ponging without rebinding every frame
+      const renderVAOs = [gl.createVertexArray(), gl.createVertexArray()];
+      for (let i = 0; i < 2; i++) {
+        gl.bindVertexArray(renderVAOs[i]);
+        bindAttr(renderProgram, bufPosition, 'aPosition', 3);
+        bindAttr(renderProgram, bufNormal, 'aNormal', 3);
+        bindAttr(renderProgram, bufColor, 'aColor', 3);
+        bindAttr(renderProgram, bufScatter, 'aScatter', 3);
+        bindAttr(renderProgram, bufMeta, 'aMeta', 4);
+        bindAttr(renderProgram, stateBuffers[i], 'aState', 4);
+      }
+
+      const physicsVAOs = [null, null];
+      const transformFeedbacks = [null, null];
+      if (useTransformFeedback && physicsProgram) {
+        for (let i = 0; i < 2; i++) {
+          physicsVAOs[i] = gl.createVertexArray();
+          gl.bindVertexArray(physicsVAOs[i]);
+          bindAttr(physicsProgram, bufPosition, 'aPosition', 3);
+          bindAttr(physicsProgram, bufMeta, 'aMeta', 4);
+          bindAttr(physicsProgram, stateBuffers[i], 'aState', 4);
+
+          transformFeedbacks[i] = gl.createTransformFeedback();
+          gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, transformFeedbacks[i]);
+          gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, stateBuffers[1 - i]);
+        }
+        gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+      }
       gl.bindVertexArray(null);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+      const pLoc = useTransformFeedback && physicsProgram ? {
+        dt: gl.getUniformLocation(physicsProgram, 'uDt'),
+        time: gl.getUniformLocation(physicsProgram, 'uTime'),
+        aspect: gl.getUniformLocation(physicsProgram, 'uAspect'),
+        assemble: gl.getUniformLocation(physicsProgram, 'uAssemble'),
+        scroll: gl.getUniformLocation(physicsProgram, 'uScroll'),
+        pointer: gl.getUniformLocation(physicsProgram, 'uPointer'),
+        pointerNDC: gl.getUniformLocation(physicsProgram, 'uPointerNDC'),
+        pointerVel: gl.getUniformLocation(physicsProgram, 'uPointerVel'),
+        pointerActive: gl.getUniformLocation(physicsProgram, 'uPointerActive'),
+        pointerDown: gl.getUniformLocation(physicsProgram, 'uPointerDown'),
+        ripplePos: gl.getUniformLocation(physicsProgram, 'uRipplePos'),
+        rippleAge: gl.getUniformLocation(physicsProgram, 'uRippleAge')
+      } : null;
 
       const uLoc = {
-        time: gl.getUniformLocation(program, 'uTime'),
-        pixelRatio: gl.getUniformLocation(program, 'uPixelRatio'),
-        aspect: gl.getUniformLocation(program, 'uAspect'),
-        assemble: gl.getUniformLocation(program, 'uAssemble'),
-        scroll: gl.getUniformLocation(program, 'uScroll'),
-        audioBass: gl.getUniformLocation(program, 'uAudioBass'),
-        audioEnergy: gl.getUniformLocation(program, 'uAudioEnergy'),
-        pointer: gl.getUniformLocation(program, 'uPointer'),
-        pointerNDC: gl.getUniformLocation(program, 'uPointerNDC'),
-        pointerActive: gl.getUniformLocation(program, 'uPointerActive'),
-        holes: gl.getUniformLocation(program, 'uHoles[0]') || gl.getUniformLocation(program, 'uHoles'),
-        ripplePos: gl.getUniformLocation(program, 'uRipplePos'),
-        rippleAge: gl.getUniformLocation(program, 'uRippleAge')
+        time: gl.getUniformLocation(renderProgram, 'uTime'),
+        pixelRatio: gl.getUniformLocation(renderProgram, 'uPixelRatio'),
+        aspect: gl.getUniformLocation(renderProgram, 'uAspect'),
+        assemble: gl.getUniformLocation(renderProgram, 'uAssemble'),
+        scroll: gl.getUniformLocation(renderProgram, 'uScroll'),
+        audioBass: gl.getUniformLocation(renderProgram, 'uAudioBass'),
+        audioEnergy: gl.getUniformLocation(renderProgram, 'uAudioEnergy'),
+        pointer: gl.getUniformLocation(renderProgram, 'uPointer'),
+        pointerNDC: gl.getUniformLocation(renderProgram, 'uPointerNDC'),
+        pointerActive: gl.getUniformLocation(renderProgram, 'uPointerActive'),
+        holes: gl.getUniformLocation(renderProgram, 'uHoles[0]') || gl.getUniformLocation(renderProgram, 'uHoles'),
+        ripplePos: gl.getUniformLocation(renderProgram, 'uRipplePos'),
+        rippleAge: gl.getUniformLocation(renderProgram, 'uRippleAge')
       };
 
       const reducedQuery = typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-reduced-motion: reduce)')
         : { matches: false, addEventListener() {} };
 
-      // Smooth interactive state
+      const wordmarkEl = document.querySelector('.stage-wordmark, .signal-stage .wordmark');
+      const depthShadowEl = document.querySelector('.stage-depth-shadow');
+
+      // Interactive pointer & fluid physics state
       const pointerTarget = [0, 0];
       const pointerSmooth = [0, 0];
       const pointerNDC = [0, 0];
+      const prevPointerNDC = [0, 0];
+      const pointerVel = [0, 0];
       let pointerActiveTarget = 0;
       let pointerActiveSmooth = 0;
+      let pointerDownTarget = 0;
+      let pointerDownSmooth = 0;
 
-      // Living organic healing hole ring buffer (6 slots: x, y, strength, radius)
       const holes = new Float32Array(MAX_HOLES * 4);
       let holeCursor = 0;
       let lastHoleX = 99;
@@ -584,13 +915,14 @@
 
       let assembleProgress = reducedQuery.matches ? 1.0 : 0.0;
       let assembleStart = performance.now();
-      const ASSEMBLE_DURATION_MS = 2350;
+      const ASSEMBLE_DURATION_MS = 2200;
 
       let scrollTarget = 0;
       let scrollSmooth = 0;
       let audioBassSmooth = 0;
       let audioEnergySmooth = 0;
 
+      let ping = 0;
       let dpr = 1;
       let aspect = 1;
       let raf = 0;
@@ -602,7 +934,6 @@
       function updateScrollTarget() {
         const doc = document.documentElement;
         const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-        // Smooth transition completes over first 1.15 viewport heights so hero melts cleanly into content
         const heroSpan = Math.min(maxScroll, window.innerHeight * 1.15);
         scrollTarget = maxScroll <= 2 ? 0 : Math.max(0, Math.min(1, window.scrollY / Math.max(1, heroSpan)));
         if (window.KEEMZAudio && typeof window.KEEMZAudio.setScrollProgress === 'function') {
@@ -648,12 +979,10 @@
           window.KEEMZAudio.setPointer(nx, ny);
         }
 
-        // Only deposit hover cavity when moving smoothly across the portrait zone
         if (!reducedQuery.matches && scrollSmooth < 0.72) {
           const distMoved = Math.hypot((nx - lastHoleX) * aspect, ny - lastHoleY);
-          if (distMoved > 0.055) {
-            const velBoost = Math.min(0.68, 0.34 + distMoved * 0.9);
-            depositHole(nx, ny, velBoost, 0.135);
+          if (distMoved > 0.045) {
+            depositHole(nx, ny, Math.min(0.75, 0.36 + distMoved * 0.9), 0.145);
             lastHoleX = nx;
             lastHoleY = ny;
           }
@@ -668,8 +997,9 @@
         pointerTarget[0] = nx;
         pointerTarget[1] = ny;
         pointerActiveTarget = 1.0;
+        pointerDownTarget = 1.0;
         if (!reducedQuery.matches) {
-          depositHole(nx, ny, 1.0, 0.19);
+          depositHole(nx, ny, 1.0, 0.20);
           ripplePos[0] = nx;
           ripplePos[1] = ny;
           rippleStart = performance.now();
@@ -678,8 +1008,13 @@
         }
       }
 
+      function onPointerUp() {
+        pointerDownTarget = 0.0;
+      }
+
       function onPointerLeave() {
         pointerActiveTarget = 0.0;
+        pointerDownTarget = 0.0;
         pointerTarget[0] = 0;
         pointerTarget[1] = 0;
       }
@@ -695,8 +1030,25 @@
         if (!running && visible) start();
       }
 
+      function syncTypographyDepth() {
+        const dim = Math.max(0.08, 1 - scrollSmooth * 0.92);
+        if (wordmarkEl) {
+          // Subtle opposite parallax creates unmistakable foreground-over-background depth
+          const tx = (-pointerSmooth[0] * 18).toFixed(2);
+          const ty = (pointerSmooth[1] * 10 + scrollSmooth * -28).toFixed(2);
+          wordmarkEl.style.transform = `translate3d(calc(-50% + ${tx}px), calc(-50% + ${ty}px), 0)`;
+          wordmarkEl.style.opacity = String(dim.toFixed(3));
+        }
+        if (depthShadowEl) {
+          const sx = (pointerSmooth[0] * 12).toFixed(2);
+          const sy = (-pointerSmooth[1] * 7).toFixed(2);
+          depthShadowEl.style.transform = `translate3d(calc(-50% + ${sx}px), calc(-50% + ${sy}px), 0)`;
+          depthShadowEl.style.opacity = String((dim * 0.95).toFixed(3));
+        }
+      }
+
       function draw(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        const dt = Math.min(0.033, Math.max(0.004, (now - lastFrameTime) / 1000));
         lastFrameTime = now;
         const elapsed = (now - startTime) / 1000;
 
@@ -706,40 +1058,42 @@
           pointerSmooth[0] = 0;
           pointerSmooth[1] = 0;
           pointerActiveSmooth = 0;
+          pointerDownSmooth = 0;
+          pointerVel[0] = 0;
+          pointerVel[1] = 0;
         } else {
-          // Hold assembly until entry screen closes, then smoothly assemble into portrait
-          if (document.documentElement.classList.contains('entry-active')) {
-            assembleStart = now;
-            assembleProgress = 0.0;
-          } else if (assembleProgress < 1.0) {
+          if (assembleProgress < 1.0) {
             assembleProgress = Math.min(1.0, (now - assembleStart) / ASSEMBLE_DURATION_MS);
           }
 
-          // Smooth pointer tracking & relighting decay
-          const followRate = 1 - Math.exp(-dt * 5.8);
+          const followRate = 1 - Math.exp(-dt * 5.2);
           pointerSmooth[0] += (pointerTarget[0] - pointerSmooth[0]) * followRate;
           pointerSmooth[1] += (pointerTarget[1] - pointerSmooth[1]) * followRate;
-          pointerNDC[0] += (pointerTarget[0] - pointerNDC[0]) * (1 - Math.exp(-dt * 10.5));
-          pointerNDC[1] += (pointerTarget[1] - pointerNDC[1]) * (1 - Math.exp(-dt * 10.5));
-          pointerActiveSmooth += (pointerActiveTarget - pointerActiveSmooth) * (1 - Math.exp(-dt * 4.0));
 
-          // Smooth scroll transition
+          prevPointerNDC[0] = pointerNDC[0];
+          prevPointerNDC[1] = pointerNDC[1];
+          const ndcRate = 1 - Math.exp(-dt * 14.0);
+          pointerNDC[0] += (pointerTarget[0] - pointerNDC[0]) * ndcRate;
+          pointerNDC[1] += (pointerTarget[1] - pointerNDC[1]) * ndcRate;
+
+          pointerVel[0] = (pointerNDC[0] - prevPointerNDC[0]) / dt;
+          pointerVel[1] = (pointerNDC[1] - prevPointerNDC[1]) / dt;
+
+          pointerActiveSmooth += (pointerActiveTarget - pointerActiveSmooth) * (1 - Math.exp(-dt * 6.0));
+          pointerDownSmooth += (pointerDownTarget - pointerDownSmooth) * (1 - Math.exp(-dt * 12.0));
           scrollSmooth += (scrollTarget - scrollSmooth) * (1 - Math.exp(-dt * 7.5));
 
-          // Organic exponential healing of all temporary holes
-          const healFactor = Math.exp(-dt * 1.95);
+          const healFactor = Math.exp(-dt * 2.1);
           for (let i = 0; i < MAX_HOLES; i++) {
             const sIdx = i * 4 + 2;
             if (holes[sIdx] > 0.002) {
               holes[sIdx] *= healFactor;
-              // Gently contract radius as particles flow home
               holes[i * 4 + 3] = Math.max(0.05, holes[i * 4 + 3] * (1 - dt * 0.14));
             } else {
               holes[sIdx] = 0;
             }
           }
 
-          // Subtle audio reactivity when sound is playing
           const audio = window.KEEMZAudio && typeof window.KEEMZAudio.getEnergy === 'function'
             ? window.KEEMZAudio.getEnergy()
             : { bass: 0, energy: 0 };
@@ -749,14 +1103,46 @@
         }
 
         const rippleAge = (now - rippleStart) / 1000;
+        syncTypographyDepth();
 
+        // PASS 1: WebGL2 Transform Feedback spring-damper physics step
+        if (useTransformFeedback && physicsProgram && pLoc && !reducedQuery.matches) {
+          gl.useProgram(physicsProgram);
+          gl.bindVertexArray(physicsVAOs[ping]);
+          gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, transformFeedbacks[ping]);
+
+          gl.uniform1f(pLoc.dt, dt);
+          gl.uniform1f(pLoc.time, elapsed);
+          gl.uniform1f(pLoc.aspect, aspect);
+          gl.uniform1f(pLoc.assemble, assembleProgress);
+          gl.uniform1f(pLoc.scroll, scrollSmooth);
+          gl.uniform2f(pLoc.pointer, pointerSmooth[0], pointerSmooth[1]);
+          gl.uniform2f(pLoc.pointerNDC, pointerNDC[0], pointerNDC[1]);
+          gl.uniform2f(pLoc.pointerVel, pointerVel[0], pointerVel[1]);
+          gl.uniform1f(pLoc.pointerActive, pointerActiveSmooth);
+          gl.uniform1f(pLoc.pointerDown, pointerDownSmooth);
+          gl.uniform2f(pLoc.ripplePos, ripplePos[0], ripplePos[1]);
+          gl.uniform1f(pLoc.rippleAge, rippleAge);
+
+          gl.enable(gl.RASTERIZER_DISCARD);
+          gl.beginTransformFeedback(gl.POINTS);
+          gl.drawArrays(gl.POINTS, 0, made);
+          gl.endTransformFeedback();
+          gl.disable(gl.RASTERIZER_DISCARD);
+
+          gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+          gl.bindVertexArray(null);
+          ping = 1 - ping;
+        }
+
+        // PASS 2: Render depth-mapped photorealistic light particles
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-        gl.useProgram(program);
-        gl.bindVertexArray(vao);
+        gl.useProgram(renderProgram);
+        gl.bindVertexArray(renderVAOs[ping]);
 
         gl.uniform1f(uLoc.time, elapsed);
         gl.uniform1f(uLoc.pixelRatio, dpr);
@@ -797,6 +1183,7 @@
 
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       window.addEventListener('pointerdown', onPointerDown, { passive: true });
+      window.addEventListener('pointerup', onPointerUp, { passive: true });
       document.addEventListener('pointerleave', onPointerLeave, { passive: true });
       window.addEventListener('scroll', updateScrollTarget, { passive: true });
       window.addEventListener('resize', resize, { passive: true });
@@ -820,25 +1207,31 @@
 
       canvas.dataset.points = String(made);
       canvas.dataset.renderer = 'webgl2';
+      canvas.dataset.physics = useTransformFeedback ? 'transform-feedback' : 'uniform-holes';
       canvas.dataset.source = 'keemz-original-photo';
       document.body.classList.add('webgl-ready');
 
       window.KEEMZScene = {
         points: made,
+        physics: useTransformFeedback ? 'transform-feedback' : 'uniform-holes',
         triggerAssembly,
-        setScrollProgress: val => { scrollTarget = Math.max(0, Math.min(1, Number(val) || 0)); }
+        setScrollProgress: val => { scrollTarget = Math.max(0, Math.min(1, Number(val) || 0)); },
+        // Clean telemetry / automated QA inspection hook (read-only state)
+        getState: () => ({
+          points: made,
+          physics: useTransformFeedback ? 'transform-feedback' : 'uniform-holes',
+          assembleProgress,
+          pointer: [...pointerSmooth],
+          pointerNDC: [...pointerNDC],
+          pointerActive: pointerActiveSmooth
+        })
       };
 
-      // Update any particle count telemetry slots cleanly
       document.querySelectorAll('[data-particle-count]').forEach(el => {
-        el.textContent = `${made.toLocaleString('en-US')} LIGHT PARTICLES`;
+        el.textContent = `${made.toLocaleString('en-US')} DEPTH PARTICLES`;
       });
 
       resize();
-      // Delay assembly start slightly if entry screen is active on index.html
-      if (document.documentElement.classList.contains('entry-active') && !reducedQuery.matches) {
-        assembleProgress = 0.0;
-      }
       draw(performance.now());
       if (!reducedQuery.matches) start();
     } catch (err) {

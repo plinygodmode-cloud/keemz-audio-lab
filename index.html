@@ -46,49 +46,12 @@
   </script>
 </head>
 <body>
-  <!-- ───────────────────────── terminal entry veil ───────────────────────── -->
-  <section class="entry-screen" id="entry-screen" role="dialog" aria-modal="true" aria-labelledby="entry-title">
-    <header class="entry-top">
-      <div class="entry-datetime">
-        <time id="entry-clock" class="entry-clock">--:--:--</time>
-        <span id="entry-date" class="entry-date">CAIRO / LOCAL TIME</span>
-      </div>
-      <div class="entry-top-right">
-        <span class="entry-zone">UTC+02:00</span>
-        <button class="entry-sound" id="entry-sound" type="button" aria-pressed="true">AUDIO: ON</button>
-      </div>
-    </header>
-
-    <div class="entry-center">
-      <p class="entry-kicker">INDEPENDENT ELECTRONIC STUDIO <span>·</span> CAIRO / GLOBAL</p>
-      <h1 class="entry-title" id="entry-title">KEEMZ<span>.</span></h1>
-      <p class="entry-subtitle">DEEP PROGRESSIVE HOUSE &amp; SOUND ARCHITECTURE</p>
-      <button class="entry-enter" id="entry-enter" type="button" disabled>
-        <span>ENTER LAB</span><span class="entry-arrow" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
-      </button>
-      <p class="entry-headphones">HEADPHONES RECOMMENDED · INTERACTIVE WEBGL2 &amp; WEB AUDIO</p>
-    </div>
-
-    <footer class="entry-terminal" aria-label="Studio boot sequence">
-      <div class="entry-command"><span>keemz@audio-lab:~$</span> ./boot --signal --portrait</div>
-      <div class="entry-log">
-        <p><span>[ ok ]</span> 128,000 depth-mapped light particles indexed</p>
-        <p><span>[ ok ]</span> webgl2 surface relighting calibrated</p>
-        <p><span>[ ok ]</span> progressive house studio bus armed</p>
-        <p><span>[ ok ]</span> signal path awaiting gesture</p>
-      </div>
-      <div class="entry-progress" role="progressbar" aria-label="Boot sequence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="entry-progress">
-        <span></span>
-      </div>
-      <p class="entry-ready">READY <span>—</span> PRESS ENTER</p>
-    </footer>
-    <div class="entry-index" aria-hidden="true">KAL / 001</div>
-  </section>
-
   <!-- ───────────────────────── WebGL2 portrait stage ─────────────────────── -->
   <div class="stage" aria-hidden="true">
     <img id="portrait-photo" class="portrait-photo" src="/assets/img/keemz-hero.webp" alt="" width="1000" height="563" decoding="async">
-    <div class="stage-wordmark">KEEMZ</div>
+    <div class="stage-grid" aria-hidden="true"></div>
+    <div class="stage-wordmark" aria-hidden="true">KEEMZ</div>
+    <div class="stage-depth-shadow" aria-hidden="true"></div>
     <canvas id="portrait-field" data-portrait-src="/assets/img/keemz-hero.webp" aria-label="Interactive depth-mapped light-particle portrait of KEEMZ"></canvas>
     <div class="stage-vignette"></div>
     <div class="stage-grain"></div>
@@ -146,34 +109,31 @@
 
   <main id="main">
     <!-- ───────────────────────────── hero ───────────────────────────── -->
-    <section class="hero" id="top">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <h1 class="visually-hidden" id="hero-title">KEEMZ — Audio Lab, Deep Progressive House &amp; Interactive Signal</h1>
+
       <div class="hero-top">
-        <p class="mono" data-location>DEEP PROGRESSIVE HOUSE</p>
-        <p class="mono hero-top-mid" aria-hidden="true">[ 001 — INTERACTIVE PORTRAIT ]</p>
-        <a class="scroll-cue" href="#listen"><span class="mono">SCROLL TO EXPLORE</span><i aria-hidden="true"></i></a>
+        <p class="mono hero-coord"><span data-location>KAL / 001</span><span class="hero-sep" aria-hidden="true">·</span><time id="entry-clock" class="hero-clock">--:--:--</time></p>
+        <a class="scroll-cue" href="#listen"><span class="mono">LISTEN</span><i aria-hidden="true"></i></a>
       </div>
 
       <div class="hero-stage-spacer" aria-hidden="true"></div>
 
       <div class="hero-editorial">
-        <div class="hero-copy">
-          <p class="hero-kicker mono">DESIGN IN FREQUENCY</p>
-          <h1 class="hero-title" id="hero-title">
-            Sound<br>has a <em>shape.</em>
-          </h1>
-          <p class="hero-lede">
-            Deep progressive house, nocturnal sound design and mixes shaped by low-end weight, restraint and motion.
+        <div class="hero-credit">
+          <p class="hero-kicker mono">ELECTRONIC ARTIST &amp; SOUND ARCHITECT</p>
+          <p class="hero-statement">
+            Deep progressive house, nocturnal sound design &amp; sculpted club weight.
           </p>
-          <div class="hero-actions">
-            <a class="cta" href="/signal"><span>signal exhibition</span><svg class="cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15L15 5M7 5h8v8" /></svg></a>
-            <a class="cta cta--ghost" href="#listen"><span>listening room</span><svg class="cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M7 15h8V7" /></svg></a>
-            <a class="cta cta--ghost" href="#contact"><span>start a project</span><svg class="cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15L15 5M7 5h8v8" /></svg></a>
+          <div class="hero-links">
+            <a class="hero-link" href="#listen"><span>06 RELEASES</span><svg class="cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M7 15h8V7" /></svg></a>
+            <a class="hero-link hero-link--muted" href="/signal"><span>SIGNAL STUDY</span><svg class="cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15L15 5M7 5h8v8" /></svg></a>
           </div>
         </div>
 
-        <aside class="hero-telemetry" aria-label="Interactive portrait telemetry">
-          <p class="mono">MOVE CURSOR TO RELIGHT · CLICK TO PART THE SIGNAL</p>
-          <p class="mono" data-particle-count>128,000 LIGHT PARTICLES</p>
+        <aside class="hero-telemetry" aria-label="Interactive WebGL2 portrait telemetry">
+          <p class="mono">MOVE TO ILLUMINATE · PART THE FIELD</p>
+          <p class="mono" data-particle-count>138,000 DEPTH PARTICLES</p>
           <p class="mono hero-meta" id="hero-meta"></p>
         </aside>
       </div>

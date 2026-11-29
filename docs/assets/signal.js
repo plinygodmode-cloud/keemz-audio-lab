@@ -54,6 +54,11 @@
     if (topbar) topbar.classList.toggle('is-scrolled', y > 28);
     if (scrollBar) scrollBar.style.width = `${Math.min(100, (y / maxScroll) * 100).toFixed(2)}%`;
 
+    const dock = document.querySelector('[data-audio-dock]');
+    if (dock) {
+      dock.classList.toggle('is-revealed', dock.classList.contains('is-playing') || y > window.innerHeight * 0.42);
+    }
+
     if (pathSection && pathEl && pathLength) {
       const travel = pathSection.offsetHeight - window.innerHeight;
       const progress = reducedMotion

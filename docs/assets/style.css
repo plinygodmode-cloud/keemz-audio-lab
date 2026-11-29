@@ -5099,3 +5099,396 @@ canvas.vault-waveform {
     max-width: none;
   }
 }
+
+/* =========================================================================
+   KEEMZ 5.0 — ARCHITECTURAL ELECTRONIC ARTIST MONOGRAPH (HERO + COHERENCE)
+   Replaces generic template hero/cards with pure monumental Bodoni KEEMZ,
+   138k depth-mapped WebGL2 portrait overlap, and restrained gallery geometry.
+   ========================================================================= */
+:root {
+  --ink: #030304;
+  --ink-2: #070709;
+  --ink-3: #0d0d10;
+  --bone: #f2ede3;
+  --bone-2: rgba(242, 237, 227, 0.72);
+  --bone-3: rgba(242, 237, 227, 0.42);
+  --line: rgba(242, 237, 227, 0.13);
+  --line-soft: rgba(242, 237, 227, 0.075);
+  --ember: #d4b16a;
+  --ember-2: #e8cfa0;
+  --ember-soft: rgba(212, 177, 106, 0.10);
+}
+
+/* ---- Pure obsidian cinema room & depth planes ---- */
+.stage {
+  background: radial-gradient(ellipse 62% 58% at 50% 42%, #121010 0%, #050506 54%, #020203 100%);
+}
+.stage-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(22% - 0.5px), rgba(242, 237, 227, 0.04) 22%, transparent calc(22% + 0.5px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(242, 237, 227, 0.03) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to right, transparent calc(78% - 0.5px), rgba(242, 237, 227, 0.04) 78%, transparent calc(78% + 0.5px));
+}
+.portrait-photo {
+  opacity: 0;
+  object-position: center 44%;
+  filter: contrast(1.06) brightness(0.92);
+  transition: opacity 0.65s ease;
+}
+body.webgl-ready .portrait-photo {
+  opacity: 0;
+}
+body.webgl-unavailable .portrait-photo {
+  opacity: 0.92;
+  z-index: 2;
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
+  -webkit-mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
+}
+
+/* Monumental Bodoni KEEMZ wordmark physically behind the 3D particle portrait */
+.stage-wordmark {
+  z-index: 1;
+  left: 50%;
+  top: 56%;
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  font-family: var(--bodoni);
+  font-weight: 400;
+  font-size: clamp(6.4rem, 23.8vw, 32rem);
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+  color: rgba(244, 238, 228, 0.9);
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 236, 0.96) 0%,
+    rgba(234, 226, 212, 0.85) 55%,
+    rgba(196, 184, 162, 0.48) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 28px 64px rgba(0, 0, 0, 0.88));
+}
+
+/* Sculpted depth occlusion shadow cast by KEEMZ's silhouette onto the wordmark behind him */
+.stage-depth-shadow {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  top: 60%;
+  width: min(38vw, 480px);
+  height: min(82vh, 760px);
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 56% at 50% 50%,
+    rgba(3, 3, 4, 0.82) 0%,
+    rgba(3, 3, 4, 0.54) 44%,
+    rgba(3, 3, 4, 0.16) 72%,
+    transparent 100%
+  );
+}
+
+.stage-vignette {
+  z-index: 3;
+  background:
+    radial-gradient(ellipse 76% 72% at 50% 45%, transparent 46%, rgba(2, 2, 3, 0.78) 100%),
+    linear-gradient(to bottom, rgba(2, 2, 3, 0.52) 0%, transparent 16%, transparent 74%, rgba(2, 2, 3, 0.94) 100%);
+}
+.stage-grain {
+  opacity: 0.065;
+}
+
+/* ---- Whisper-thin architectural navigation bar ---- */
+.site-header {
+  border-bottom-color: transparent;
+  background: linear-gradient(to bottom, rgba(3, 3, 4, 0.74), rgba(3, 3, 4, 0));
+  padding: max(20px, env(safe-area-inset-top)) clamp(20px, 4.2vw, 60px) 16px;
+}
+.site-header.scrolled {
+  background: rgba(4, 4, 5, 0.9);
+  border-bottom-color: var(--line-soft);
+}
+.sound-pill,
+.header-tools .bag-button,
+.site-header .menu-toggle,
+.menu-toggle,
+.icon-btn,
+.service-cta,
+.cta,
+.btn,
+.btn-primary {
+  border-radius: 0;
+}
+.sound-pill,
+.header-tools .bag-button,
+.site-header .menu-toggle {
+  min-height: 36px;
+  border-color: rgba(242, 237, 227, 0.16);
+  background: rgba(4, 4, 5, 0.42);
+}
+.sound-pill.is-playing {
+  border-color: rgba(212, 177, 106, 0.6);
+  background: rgba(212, 177, 106, 0.08);
+}
+
+/* ---- Opening Screen: Pure Art-Directed Composition (ZERO template hero block) ---- */
+.hero {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  padding: clamp(86px, 10.5vh, 112px) clamp(20px, 4.2vw, 60px) clamp(26px, 4.2vh, 44px);
+  pointer-events: none;
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: rgba(242, 237, 227, 0.46);
+}
+.hero-coord {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-sep {
+  color: var(--ember);
+}
+.hero-clock {
+  color: rgba(242, 237, 227, 0.68);
+}
+.hero-top-mid {
+  justify-self: center;
+  color: rgba(242, 237, 227, 0.34);
+  letter-spacing: 0.24em;
+}
+.hero-top .scroll-cue {
+  justify-self: end;
+  color: rgba(242, 237, 227, 0.62);
+}
+.hero-stage-spacer {
+  min-height: 46vh;
+}
+.hero-editorial {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: clamp(20px, 4vw, 56px);
+}
+.hero-credit {
+  pointer-events: auto;
+  max-width: 340px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(212, 177, 106, 0.42);
+}
+.hero-kicker {
+  margin: 0 0 8px;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  color: var(--ember-2);
+}
+.hero-statement {
+  margin: 0;
+  font-family: var(--bodoni);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.06rem, 1.35vw, 1.28rem);
+  line-height: 1.38;
+  letter-spacing: -0.005em;
+  color: rgba(242, 237, 227, 0.86);
+}
+.hero-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 14px;
+}
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(242, 237, 227, 0.38);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: var(--bone);
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.hero-link--muted {
+  color: var(--bone-3);
+  border-bottom-color: rgba(242, 237, 227, 0.16);
+}
+.hero-link:hover,
+.hero-link:focus-visible {
+  color: var(--ember-2);
+  border-bottom-color: var(--ember);
+  outline: none;
+}
+.hero-telemetry {
+  margin-bottom: 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(242, 237, 227, 0.14);
+  gap: 6px;
+  pointer-events: auto;
+}
+.hero-telemetry .mono {
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+}
+
+/* ---- Discreet sharp-edged studio audio bar (stays off opening hero until scrolled or playing) ---- */
+.audio-dock {
+  border-radius: 0;
+  padding: 8px 14px;
+  border-color: rgba(242, 237, 227, 0.14);
+  background: rgba(6, 6, 8, 0.92);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.35s ease, transform 0.35s ease, border-color 0.3s ease;
+}
+.audio-dock.is-revealed,
+.audio-dock.is-playing {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.audio-dock-toggle,
+.audio-dock-nav button {
+  border-radius: 0;
+}
+
+/* ---- Coherent gallery sharpness across LISTEN, VAULT, STUDIO & CONTACT ---- */
+.signal-strip {
+  background: rgba(4, 4, 5, 0.95);
+  border-top-color: var(--line-soft);
+  border-bottom-color: var(--line-soft);
+}
+.section,
+.manifesto {
+  background: rgba(4, 4, 5, 0.94);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.sc-profile-bar,
+.sc-player-stage,
+.sc-embed-wrap,
+.sc-track-card,
+.sc-card-art,
+.sc-now-art,
+.sc-profile-avatar,
+.sc-btn-icon,
+.sc-btn-play,
+.sc-btn-fallback,
+.sc-btn-ext,
+.sc-card-play,
+.sc-card-ext,
+.sc-profile-link,
+.sc-badge,
+.vault-summary-bar,
+.vault-pack-card,
+.vault-license-pill,
+.vault-pack-code,
+.vault-pack-cats span,
+.vault-btn-filter,
+.vault-btn-dl,
+.vault-btn-locked,
+.vault-sample-row,
+.vault-sample-play,
+.vault-sample-dl,
+.vault-badge,
+.vault-sync-card,
+.vault-sync-badge,
+.vault-sync-stats span,
+.vault-restriction-note,
+.vault-empty,
+.vault-search-field,
+.search-field,
+.filter-chip,
+.transmission-card,
+.transmission-play,
+.studio-profile .service-card {
+  border-radius: 0;
+}
+
+.sc-profile-bar,
+.sc-player-stage,
+.sc-track-card,
+.vault-summary-bar,
+.vault-pack-card,
+.vault-sample-row,
+.vault-sync-card,
+.transmission-card {
+  background: rgba(9, 9, 11, 0.86);
+  border-color: var(--line);
+}
+
+.studio-profile .service-card {
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  padding: 24px 0;
+}
+.studio-profile .service-card:first-child {
+  border-top: 1px solid var(--line-soft);
+}
+.studio-profile .service-card:hover {
+  padding-left: 10px;
+  border-bottom-color: rgba(212, 177, 106, 0.45);
+}
+
+@media (max-width: 780px) {
+  .stage-wordmark {
+    top: 47%;
+    font-size: clamp(5.8rem, 28.8vw, 9.6rem);
+    letter-spacing: -0.055em;
+  }
+  .stage-depth-shadow {
+    top: 50%;
+    width: 58vw;
+    height: 62vh;
+  }
+  .hero {
+    padding: max(76px, env(safe-area-inset-top)) 18px clamp(24px, 4vh, 36px);
+  }
+  .hero-top {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .hero-coord {
+    font-size: 0.54rem;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .hero-sep,
+  .hero-clock {
+    display: none;
+  }
+  .hero-stage-spacer {
+    min-height: 46vh;
+  }
+  .hero-editorial {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .hero-credit {
+    max-width: 100%;
+  }
+  .hero-telemetry {
+    justify-self: start;
+    text-align: left;
+    width: 100%;
+  }
+}

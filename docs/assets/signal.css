@@ -138,42 +138,83 @@ body {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: radial-gradient(ellipse at 50% 42%, #131110 0%, #090809 48%, #050506 100%);
+  background: radial-gradient(ellipse 62% 58% at 50% 42%, #121010 0%, #050506 54%, #020203 100%);
   pointer-events: none;
+}
+.stage-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(22% - 0.5px), rgba(242, 237, 227, 0.04) 22%, transparent calc(22% + 0.5px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(242, 237, 227, 0.03) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to right, transparent calc(78% - 0.5px), rgba(242, 237, 227, 0.04) 78%, transparent calc(78% + 0.5px));
 }
 .portrait-photo {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 36%;
-  opacity: 0.14;
-  filter: grayscale(0.45) contrast(1.06) brightness(0.62);
+  object-fit: contain;
+  object-position: center 44%;
+  opacity: 0;
+  filter: contrast(1.06) brightness(0.92);
   z-index: 0;
-  transition: opacity 0.8s ease;
+  transition: opacity 0.65s ease;
 }
 body.webgl-ready .portrait-photo {
-  opacity: 0.10;
+  opacity: 0;
 }
 body.webgl-unavailable .portrait-photo {
-  opacity: 0.44;
-  filter: grayscale(0.15) contrast(1.05) brightness(0.84);
+  opacity: 0.92;
+  z-index: 2;
+  mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
+  -webkit-mask-image: radial-gradient(ellipse 36% 78% at 50% 54%, #000 58%, transparent 94%);
 }
 .wordmark {
   position: fixed;
   z-index: 1;
   left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
+  top: 52%;
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
   white-space: nowrap;
   font-family: var(--bodoni);
   font-weight: 400;
-  font-size: clamp(6.5rem, 29vw, 38rem);
-  line-height: 0.74;
-  letter-spacing: -0.055em;
-  color: rgba(242, 239, 233, 0.085);
+  font-size: clamp(6.2rem, 23.6vw, 31.5rem);
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+  color: rgba(244, 238, 228, 0.9);
+  background: linear-gradient(
+    180deg,
+    rgba(248, 244, 236, 0.95) 0%,
+    rgba(234, 226, 212, 0.84) 55%,
+    rgba(196, 184, 162, 0.46) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 28px 64px rgba(0, 0, 0, 0.88));
   user-select: none;
+}
+.stage-depth-shadow {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  top: 58%;
+  width: min(44vw, 560px);
+  height: min(84vh, 780px);
+  transform: translate3d(-50%, -50%, 0);
+  will-change: transform, opacity;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 48% 58% at 50% 50%,
+    rgba(3, 3, 4, 0.78) 0%,
+    rgba(3, 3, 4, 0.48) 44%,
+    rgba(3, 3, 4, 0.14) 72%,
+    transparent 100%
+  );
 }
 #portrait-field {
   position: fixed;
@@ -908,5 +949,76 @@ main {
   .transmission-card,
   .path-nodes circle {
     transition: none;
+  }
+}
+
+/* ---- KEEMZ 5.0 Architectural Monograph Polish for /signal ---- */
+.wordmark {
+  top: 56%;
+}
+.stage-depth-shadow {
+  top: 60%;
+  width: min(38vw, 480px);
+  height: min(82vh, 760px);
+}
+.topbar {
+  border-bottom-color: transparent;
+  background: linear-gradient(to bottom, rgba(3, 3, 4, 0.74), rgba(3, 3, 4, 0));
+}
+.sound-toggle,
+.audio-dock,
+.audio-dock-toggle,
+.audio-dock-nav button,
+.transmission-card,
+.transmission-play {
+  border-radius: 0;
+}
+.signal-hero {
+  padding: clamp(86px, 10.5vh, 112px) clamp(20px, 4.2vw, 60px) clamp(28px, 4.4vh, 46px);
+  grid-template-rows: auto 1fr auto;
+}
+.signal-hero .hero-copy {
+  max-width: 340px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(212, 177, 106, 0.42);
+}
+.signal-hero h1 {
+  font-family: var(--bodoni);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.32rem, 1.85vw, 1.72rem);
+  line-height: 1.24;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+.signal-hero .hero-sub {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  margin: 0 0 14px;
+  max-width: 34ch;
+}
+.signal-hero .hero-meta {
+  padding-top: 14px;
+  border-top: 1px solid rgba(242, 237, 227, 0.14);
+}
+.audio-dock {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.audio-dock.is-revealed,
+.audio-dock.is-playing {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+@media (max-width: 700px) {
+  .wordmark {
+    top: 47%;
+    font-size: clamp(5.8rem, 28.8vw, 9.6rem);
+  }
+  .signal-hero h1 {
+    font-size: clamp(1.25rem, 5.2vw, 1.65rem);
   }
 }
