@@ -73,7 +73,7 @@ copyTree(path.join(root, 'assets', 'vendor'), path.join(out, 'assets', 'vendor')
 copyTree(path.join(root, 'assets', 'img'), path.join(out, 'assets', 'img'));
 
 /* ----------------------------------------------------------------- pages -- */
-for (const page of ['index.html', 'licensing.html', '404.html', 'payment-return.html', 'signal.html']) {
+for (const page of ['index.html', 'signal.html', '404.html']) {
   const html = rewriteHtml(fs.readFileSync(path.join(root, page), 'utf8'));
   fs.writeFileSync(path.join(out, page), html);
 }

@@ -27,9 +27,9 @@ const count = 36000;
 const positions = new Float32Array(count * 3);
 const seeds = new Float32Array(count);
 const colors = new Float32Array(count * 3);
-const gold = new Color('#ffd900');
-const bone = new Color('#d5d1c7');
-const ember = new Color('#8e8a7d');
+const white = new Color('#e8e8e8');
+const bone = new Color('#b8b8b8');
+const ember = new Color('#666666');
 
 // A folded, breathing shell: points form long flowing bands with an irregular edge.
 for (let i = 0; i < count; i++) {
@@ -43,7 +43,7 @@ for (let i = 0; i < count; i++) {
   const z = Math.sin(v) * Math.sin(u) * radius * 0.58;
   positions.set([x, y, z], i * 3);
   seeds[i] = Math.random();
-  const color = seeds[i] > 0.92 ? gold : seeds[i] > 0.66 ? bone : ember;
+  const color = seeds[i] > 0.92 ? white : seeds[i] > 0.66 ? bone : ember;
   colors.set([color.r, color.g, color.b], i * 3);
 }
 const geometry = new BufferGeometry();
@@ -112,6 +112,7 @@ scene.add(dustMat);
 const pointer = new Vector2();
 const smooth = new Vector2();
 let hold = 0;
+let scrollPosition = 0;
 let frame = 0;
 let running = false;
 const clock = new Clock();
@@ -133,8 +134,10 @@ function render() {
   smooth.lerp(pointer, 0.035);
   uniforms.uPointer.value.copy(smooth);
   uniforms.uHold.value += (hold - uniforms.uHold.value) * 0.045;
-  cloud.rotation.y = t * 0.035 + smooth.x * 0.13;
+  cloud.rotation.y = t * 0.035 + smooth.x * 0.13 + scrollPosition * 0.000035;
   cloud.rotation.x = Math.sin(t * 0.12) * 0.06 + smooth.y * 0.08;
+  cloud.rotation.z = scrollPosition * 0.000018;
+  cloud.scale.setScalar(1 + Math.min(scrollPosition / 9000, 0.12));
   dustMat.rotation.y = -t * 0.012;
   renderer.render(scene, camera);
 }
@@ -147,6 +150,7 @@ function tick() {
 function start() { if (running || reduced.matches) return; running = true; tick(); }
 function stop() { running = false; cancelAnimationFrame(frame); }
 window.addEventListener('resize', resize, { passive: true });
+window.addEventListener('scroll', () => { scrollPosition = window.scrollY; }, { passive: true });
 window.addEventListener('pointermove', e => {
   pointer.set((e.clientX / innerWidth - 0.5) * 2, -(e.clientY / innerHeight - 0.5) * 2);
 }, { passive: true });

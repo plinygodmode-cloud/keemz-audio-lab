@@ -3,75 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070707">
-  <title>Signal / 02 — KEEMZ Audio Lab</title>
-  <meta name="description" content="A living sound field by KEEMZ. Rhythm, signal and pressure shaped into an interactive experience.">
-  <link rel="canonical" href="https://keemzaudiolab.vercel.app/signal">
-  <meta property="og:title" content="Signal / 02 — KEEMZ Audio Lab">
-  <meta property="og:description" content="Sound built from signal, rhythm and pressure.">
-  <meta property="og:type" content="website">
-  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#050505">
+  <meta name="color-scheme" content="dark">
+  <title>KEEMZ / SIGNAL</title>
+  <meta name="description" content="An interactive sound field by KEEMZ Audio Lab.">
+  <link rel="canonical" href="https://keemz-audio-lab-eosin.vercel.app/signal">
   <link rel="preload" href="assets/fonts/syne-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/signal.css">
 </head>
 <body class="signal-page">
-  <canvas class="signal-canvas" id="signal-canvas" aria-hidden="true"></canvas>
-  <div class="signal-vignette" aria-hidden="true"></div>
-  <div class="signal-noise" aria-hidden="true"></div>
-  <a class="signal-skip" href="#signal-main">Skip to experience</a>
-
+  <canvas id="bg" class="signal-canvas" aria-hidden="true"></canvas>
+  <div class="signal-grain" aria-hidden="true"></div>
   <header class="signal-header">
-    <a class="brand" href="index.html" aria-label="KEEMZ Audio Lab home">
-      <span class="brand-mark" aria-hidden="true">K</span>
-      <span class="brand-type"><b>KEEMZ</b><i>audio lab</i></span>
-    </a>
-    <div class="signal-clock mono" id="signal-clock">TIME ON SOUND<br>--:--:-- UTC</div>
-    <nav class="signal-nav" aria-label="Page navigation">
-      <a href="index.html">01 / THE LAB</a>
-      <span aria-current="page">02 / SIGNAL</span>
-      <button type="button" id="sound-toggle" aria-pressed="false">SOUND OFF <i aria-hidden="true">◖</i></button>
-    </nav>
+    <a href="index.html" class="signal-brand">KEEMZ<span>/</span>LAB</a>
+    <div class="signal-meta">INDEPENDENT SOUND SYSTEM <span>·</span> CAIRO / GLOBAL</div>
+    <button id="music-toggle" class="music-toggle" type="button" aria-pressed="false">SOUND OFF <i></i></button>
   </header>
-
   <main id="signal-main">
-    <section class="signal-hero" aria-labelledby="signal-title">
-      <div class="signal-kicker mono"><span class="live-dot"></span> KEEMZ AUDIO LAB <span>·</span> GENERATIVE SOUND STUDY 002</div>
-      <div class="signal-title-wrap">
-        <p class="signal-index mono">A FIELD NOTE FROM THE STUDIO<br>CAIRO / GLOBAL</p>
-        <h1 id="signal-title">SOUND THAT<br>RUNS ON <span>RHYTHM,</span><br> SIGNAL &amp; FEEL.</h1>
-        <p class="signal-side-note mono">FREQUENCY IS A MATERIAL.<br>FEELING IS THE MEASURE.</p>
-      </div>
-      <p class="signal-description">Beats, textures and moving systems shaped by instinct. A sound can be designed, but the feeling has to happen.</p>
-      <div class="signal-interaction mono"><span class="interaction-mark">＋</span><span id="interaction-copy">MOVE TO DISTURB THE FIELD · HOLD TO BREATHE IN, RELEASE</span></div>
-      <div class="signal-scroll mono"><span>SCROLL TO TRACE THE SIGNAL</span><span class="scroll-line"></span><span>01 — 03</span></div>
+    <section class="signal-screen signal-screen--hero">
+      <p class="eyebrow">[ 001 / FREQUENCY ]</p>
+      <p class="microcopy">TECHNOLOGY AS RAW MATERIAL<br>RULES, DATA, PEOPLE</p>
+      <h1>FEEL THE<br><span>FREQUENCY.</span></h1>
+      <p class="subcopy">SOUND IS A MOVING SYSTEM.<br>MOVE THROUGH IT.</p>
+      <a href="#signal-process" class="scroll-cue">SCROLL TO DISTURB THE FIELD <span>↓</span></a>
     </section>
-
-    <section class="signal-statement" aria-label="Studio principles">
-      <p class="mono">[ THE PROCESS / 01 ]</p>
-      <h2>IDEAS PICK<br>THE <em>FREQUENCY.</em></h2>
-      <div class="signal-principles">
-        <p><span>01</span> RHYTHM BEFORE RULES</p>
-        <p><span>02</span> TEXTURE WITH INTENTION</p>
-        <p><span>03</span> FEELING OVER FORMULA</p>
-        <p><span>04</span> EVERY DETAIL IN MOTION</p>
-      </div>
+    <section class="signal-screen signal-screen--process" id="signal-process">
+      <p class="eyebrow">[ 002 / PROCESS ]</p>
+      <h2>EXPERIMENT<br><span>OVER FORMULA.</span></h2>
+      <div class="signal-notes"><p>01 / RHYTHM</p><p>02 / TEXTURE</p><p>03 / PRESSURE</p><p>04 / FEELING</p></div>
+      <p class="side-note">IDEA PICKS THE TOOLS.<br>THE SOUND FINDS ITS SHAPE.</p>
     </section>
-
-    <section class="signal-end" aria-label="Return to the studio">
-      <p class="mono">[ END OF TRANSMISSION ]</p>
-      <h2>MAKE IT<br><em>MOVE.</em></h2>
-      <a class="signal-cta" href="index.html#contact">START A PROJECT <span aria-hidden="true">↗</span></a>
-      <a class="signal-back mono" href="index.html">← BACK TO PAGE 01</a>
+    <section class="signal-screen signal-screen--end">
+      <p class="eyebrow">[ 003 / TRANSMISSION ]</p>
+      <h2>SOUND,<br><span>ENGINEERED.</span></h2>
+      <p class="subcopy">KEEMZ AUDIO LAB / 2026</p>
+      <a href="index.html" class="return-link">← RETURN TO ENTRY</a>
     </section>
   </main>
-
-  <footer class="signal-footer mono">
-    <span>© <span id="signal-year">2026</span> KEEMZ AUDIO LAB</span>
-    <span>INDEPENDENT SOUND / CAIRO</span>
-    <a href="index.html">RETURN TO THE LAB ↑</a>
-  </footer>
+  <audio id="background-track" loop preload="none" playsinline></audio>
+  <script type="module" src="assets/scene.js"></script>
   <script defer src="assets/signal.js"></script>
 </body>
 </html>
