@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-29T00:00:00.000Z",
+  "syncStatus": {
+    "macAccessibleInCloudSandbox": false,
+    "retrievedFiles": 0,
+    "originalCatalogedWavCount": 523,
+    "restrictedCatalogedWavCount": 109,
+    "syncedSampleCount": 0,
+    "note": "Original Mac sample folders are not accessible from the Linux cloud sandbox. Run `node scripts/ingest-mac-samples.js` on the studio Mac to verify SHA-256 checksums, extract WAV waveform peaks, and sync authorized previews to private storage."
+  },
+  "categories": [
+    "All",
+    "Full Packs",
+    "Drum Loops",
+    "Bass Loops",
+    "Synth Loops",
+    "FX"
+  ],
+  "packs": [
+    {
+      "id": "keemz-22-progressive-house-vol-1",
+      "code": "KAL / PACK 01",
+      "name": "KEEMZ-22 Progressive House Vol.1",
+      "artist": "KEEMZ",
+      "origin": "original_keemz",
+      "description": "Original KEEMZ deep progressive house production toolkit engineered in Cairo — driving drum grooves, sub-weighted analog basslines, hypnotic synth phrases, and transition FX.",
+      "artwork": "assets/img/vault-prog-house-v1.svg",
+      "categories": [
+        "Full Packs",
+        "Drum Loops",
+        "Bass Loops",
+        "Synth Loops",
+        "FX"
+      ],
+      "format": "24-bit WAV + 4 MP3 Previews",
+      "inventory": {
+        "wavFiles": 157,
+        "mp3Previews": 4,
+        "approximateSizeMb": 368,
+        "syncedFiles": 0,
+        "breakdown": [
+          "157 original WAV files (368 MB)",
+          "4 MP3 pack previews",
+          "Original studio folder structure preserved on ingest"
+        ],
+        "categoryCounts": null
+      },
+      "bpmRange": null,
+      "licenseStatus": "owner_original_pending_sync",
+      "licenseLabel": "Original KEEMZ · Awaiting Mac Sync",
+      "commercialRightsConfirmed": true,
+      "previewAllowed": true,
+      "downloadAllowed": false,
+      "assetStatus": "pending_sync",
+      "restrictionReason": null
+    },
+    {
+      "id": "keemz22-deep-progressive-revival",
+      "code": "KAL / PACK 02",
+      "name": "KEEMZ22 – Deep Progressive Revival",
+      "artist": "KEEMZ",
+      "origin": "original_keemz",
+      "description": "Expanded nocturnal progressive house archive featuring 216 studio-sculpted WAV elements, original release artwork, and a full teaser mix built for late-night club systems.",
+      "artwork": "assets/img/vault-deep-revival.svg",
+      "categories": [
+        "Full Packs",
+        "Drum Loops",
+        "Bass Loops",
+        "Synth Loops",
+        "FX"
+      ],
+      "format": "24-bit WAV + Cover Art + Teaser Mix",
+      "inventory": {
+        "wavFiles": 216,
+        "mp3Previews": 1,
+        "approximateSizeMb": 500,
+        "syncedFiles": 0,
+        "breakdown": [
+          "216 original WAV files (~500 MB)",
+          "Original pack cover artwork",
+          "Teaser mix audio preview"
+        ],
+        "categoryCounts": null
+      },
+      "bpmRange": null,
+      "licenseStatus": "owner_original_pending_sync",
+      "licenseLabel": "Original KEEMZ · Awaiting Mac Sync",
+      "commercialRightsConfirmed": true,
+      "previewAllowed": true,
+      "downloadAllowed": false,
+      "assetStatus": "pending_sync",
+      "restrictionReason": null
+    },
+    {
+      "id": "keemz-web-sample-library",
+      "code": "KAL / PACK 03",
+      "name": "KEEMZ Audio Lab — Studio Sample Library",
+      "artist": "KEEMZ",
+      "origin": "original_keemz",
+      "description": "Curated web-ready library of 150 categorized progressive house loops and sound-design FX organized for rapid browser auditioning across drums, bass, synths, and atmospheric FX.",
+      "artwork": "assets/img/vault-web-library.svg",
+      "categories": [
+        "Drum Loops",
+        "Bass Loops",
+        "Synth Loops",
+        "FX"
+      ],
+      "format": "WAV Loops & One-Shots",
+      "inventory": {
+        "wavFiles": 150,
+        "mp3Previews": 0,
+        "approximateSizeMb": 150,
+        "syncedFiles": 0,
+        "breakdown": [
+          "50 Drum Loops",
+          "40 Bass Loops",
+          "40 Synth Loops",
+          "20 FX"
+        ],
+        "categoryCounts": {
+          "Drum Loops": 50,
+          "Bass Loops": 40,
+          "Synth Loops": 40,
+          "FX": 20
+        }
+      },
+      "bpmRange": null,
+      "licenseStatus": "owner_original_pending_sync",
+      "licenseLabel": "Original KEEMZ · Awaiting Mac Sync",
+      "commercialRightsConfirmed": true,
+      "previewAllowed": true,
+      "downloadAllowed": false,
+      "assetStatus": "pending_sync",
+      "restrictionReason": null
+    },
+    {
+      "id": "luna-deep-progressive-starter-pack",
+      "code": "KAL / REVIEW",
+      "name": "Luna — Deep Progressive Starter Pack",
+      "artist": "Third-Party / Review Required",
+      "origin": "third_party_review",
+      "description": "Cataloged during local studio inventory audit. Held in quarantine pending verification of redistribution and commercial licensing rights; public downloads and redistribution are blocked.",
+      "artwork": "assets/img/vault-luna-restricted.svg",
+      "categories": [
+        "Full Packs"
+      ],
+      "format": "WAV (Quarantined)",
+      "inventory": {
+        "wavFiles": 109,
+        "mp3Previews": 0,
+        "approximateSizeMb": 249,
+        "syncedFiles": 0,
+        "breakdown": [
+          "109 WAV files (~249 MB) on local Mac only",
+          "Excluded from public redistribution and download",
+          "Separate third-party license terms must be reviewed"
+        ],
+        "categoryCounts": null
+      },
+      "bpmRange": null,
+      "licenseStatus": "license_review_required",
+      "licenseLabel": "License Review Required · Downloads Blocked",
+      "commercialRightsConfirmed": false,
+      "previewAllowed": false,
+      "downloadAllowed": false,
+      "assetStatus": "restricted",
+      "restrictionReason": "Third-party pack licensing terms have not been cleared for public preview hosting or commercial redistribution."
+    }
+  ],
+  "samples": [],
+  "filters": {
+    "category": "All",
+    "query": "",
+    "packId": null
+  },
+  "counts": {
+    "totalPacks": 4,
+    "visiblePacks": 4,
+    "totalSamples": 0,
+    "visibleSamples": 0
+  }
+}

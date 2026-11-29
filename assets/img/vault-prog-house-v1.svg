@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="KEEMZ-22 Progressive House Vol.1 pack cover">
+  <defs>
+    <radialGradient id="g1" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#d4af74" stop-opacity="0.28"/>
+      <stop offset="52%" stop-color="#3a2a16" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#050506" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="line1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f2ebe0" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#d4af74" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="#070709"/>
+  <rect width="600" height="600" fill="url(#g1)"/>
+  <rect x="28" y="28" width="544" height="544" fill="none" stroke="#d4af74" stroke-opacity="0.22" stroke-width="1"/>
+  <g transform="translate(300 286)" fill="none">
+    <circle r="168" stroke="#d4af74" stroke-opacity="0.16" stroke-width="1"/>
+    <circle r="134" stroke="#d4af74" stroke-opacity="0.28" stroke-width="1"/>
+    <circle r="98" stroke="url(#line1)" stroke-width="1.4"/>
+    <circle r="62" stroke="#f2ebe0" stroke-opacity="0.48" stroke-width="1" stroke-dasharray="3 6"/>
+    <circle r="24" stroke="#d4af74" stroke-width="1.6"/>
+    <path d="M-196 0 C-140 -68, -90 68, -36 0 S 66 -74, 120 0 S 164 46, 196 0" stroke="#d4af74" stroke-width="2" stroke-opacity="0.85"/>
+    <path d="M-196 14 C-140 -40, -90 48, -36 14 S 66 -46, 120 14 S 164 32, 196 14" stroke="#f2ebe0" stroke-width="1" stroke-opacity="0.38"/>
+  </g>
+  <text x="52" y="76" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="4">KAL / VAULT 01</text>
+  <text x="548" y="76" text-anchor="end" fill="#f2ebe0" fill-opacity="0.58" font-family="ui-monospace, monospace" font-size="12" letter-spacing="2">157 WAV · 368 MB</text>
+  <text x="52" y="510" fill="#f2ebe0" font-family="Georgia, serif" font-size="30" letter-spacing="1">Progressive House</text>
+  <text x="52" y="544" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="3.5">KEEMZ-22 · VOL. 01</text>
+</svg>

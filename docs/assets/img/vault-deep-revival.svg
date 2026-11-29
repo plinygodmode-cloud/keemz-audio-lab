@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="KEEMZ22 Deep Progressive Revival pack cover">
+  <defs>
+    <radialGradient id="g2" cx="55%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#c99b5b" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#221912" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#050506" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="#070709"/>
+  <rect width="600" height="600" fill="url(#g2)"/>
+  <rect x="28" y="28" width="544" height="544" fill="none" stroke="#d4af74" stroke-opacity="0.22" stroke-width="1"/>
+  <g stroke="#d4af74" fill="none">
+    <ellipse cx="300" cy="282" rx="192" ry="64" stroke-opacity="0.22" transform="rotate(-18 300 282)"/>
+    <ellipse cx="300" cy="282" rx="192" ry="64" stroke-opacity="0.45" transform="rotate(18 300 282)"/>
+    <ellipse cx="300" cy="282" rx="142" ry="142" stroke-opacity="0.35"/>
+    <ellipse cx="300" cy="282" rx="86" ry="86" stroke="#f2ebe0" stroke-opacity="0.52"/>
+    <line x1="88" y1="282" x2="512" y2="282" stroke-opacity="0.24"/>
+    <line x1="300" y1="112" x2="300" y2="452" stroke-opacity="0.24"/>
+    <circle cx="300" cy="282" r="14" fill="#d4af74" fill-opacity="0.88" stroke="none"/>
+  </g>
+  <text x="52" y="76" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="4">KAL / VAULT 02</text>
+  <text x="548" y="76" text-anchor="end" fill="#f2ebe0" fill-opacity="0.58" font-family="ui-monospace, monospace" font-size="12" letter-spacing="2">216 WAV · ~500 MB</text>
+  <text x="52" y="510" fill="#f2ebe0" font-family="Georgia, serif" font-size="30" letter-spacing="1">Deep Progressive</text>
+  <text x="52" y="544" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="3.5">KEEMZ22 · REVIVAL EDITION</text>
+</svg>

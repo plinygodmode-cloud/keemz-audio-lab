@@ -48,7 +48,7 @@
     if (!url) return '';
     const parsed = new URL(url);
     if (provider === 'soundcloud' && /(^|\.)soundcloud\.com$/i.test(parsed.hostname)) {
-      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(parsed.href)}&color=%2300cfff&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=true`;
+      return `https://w.soundcloud.com/player/?url=${encodeURIComponent(parsed.href)}&color=%23d4af74&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
     }
     if (provider === 'spotify' && /(^|\.)open\.spotify\.com$/i.test(parsed.hostname)) {
       parsed.pathname = parsed.pathname.replace(/^\/(?!embed\/)/, '/embed/');
@@ -438,6 +438,11 @@
     const active = definitions.filter(([type, , , url]) => toEmbed(type, url));
 
     if (!active.length) {
+      if (document.getElementById('soundcloud-deck')) {
+        root.innerHTML = '';
+        root.hidden = true;
+        return;
+      }
       const hasChannels = Object.values(config.socials).some(url => safeUrl(url));
       root.innerHTML = `<article class="embed-card is-empty">
         <div class="embed-head"><strong>Listening room</strong><span>Direct channels</span></div>
@@ -452,6 +457,7 @@
       </article>`;
       return;
     }
+    root.hidden = false;
 
     root.innerHTML = active
       .map(

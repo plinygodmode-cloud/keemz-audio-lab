@@ -68,6 +68,8 @@ for (const file of [
   'app.js',
   'audio-engine.js',
   'audio-ui.js',
+  'soundcloud-player.js',
+  'sample-vault.js',
   'entry.js',
   'scene.js',
   'site-config.js',
@@ -102,6 +104,14 @@ fs.writeFileSync(
     2
   )
 );
+
+const { loadVault, filterVault } = require('../lib/vault');
+const staticVault = filterVault(loadVault());
+staticVault.packs = staticVault.packs.map(pack => ({
+  ...pack,
+  artwork: pack.artwork ? pack.artwork.replace(/^\/assets\//, 'assets/') : pack.artwork
+}));
+fs.writeFileSync(path.join(out, 'api', 'vault'), JSON.stringify(staticVault, null, 2));
 
 fs.writeFileSync(
   path.join(out, 'robots.txt'),

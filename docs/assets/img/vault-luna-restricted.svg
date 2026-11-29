@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Luna Deep Progressive Starter Pack license review cover">
+  <defs>
+    <radialGradient id="g4" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#a88c68" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050506" stop-opacity="1"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="600" fill="#070709"/>
+  <rect width="600" height="600" fill="url(#g4)"/>
+  <rect x="28" y="28" width="544" height="544" fill="none" stroke="#f2ebe0" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="6 6"/>
+  <g transform="translate(300 278)" fill="none">
+    <circle r="118" stroke="#f2ebe0" stroke-opacity="0.22" stroke-width="1"/>
+    <path d="M-26 -14 V-34 A26 26 0 0 1 26 -34 V-14" stroke="#d4af74" stroke-width="2.5"/>
+    <rect x="-42" y="-14" width="84" height="66" rx="8" stroke="#f2ebe0" stroke-opacity="0.72" stroke-width="2"/>
+    <circle cx="0" cy="18" r="7" fill="#d4af74"/>
+    <line x1="0" y1="25" x2="0" y2="38" stroke="#d4af74" stroke-width="2.5"/>
+  </g>
+  <text x="52" y="76" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="4">LICENSE REVIEW</text>
+  <text x="548" y="76" text-anchor="end" fill="#f2ebe0" fill-opacity="0.52" font-family="ui-monospace, monospace" font-size="12" letter-spacing="2">109 WAV · ~249 MB</text>
+  <text x="52" y="510" fill="#f2ebe0" font-family="Georgia, serif" font-size="30" letter-spacing="1">Luna Starter Pack</text>
+  <text x="52" y="544" fill="#d4af74" font-family="ui-monospace, monospace" font-size="13" letter-spacing="3.5">RESTRICTED · DOWNLOADS BLOCKED</text>
+</svg>
